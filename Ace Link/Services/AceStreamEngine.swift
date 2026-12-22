@@ -4,7 +4,7 @@ struct AceStreamEngine {
     let containerID: String
     let accessToken: String
 
-    static func start() async throws -> Self {
+    static func start(bufferSeconds: Int) async throws -> Self {
         let docker = AppConstants.Docker.self
         let token = UUID().uuidString
         _ = await Process.runAsync("docker", "rm", "-f", docker.containerName)
@@ -12,7 +12,8 @@ struct AceStreamEngine {
             "docker", "run", "--rm", "--pull=never", "--init", "--detach",
             "--publish=127.0.0.1:\(docker.enginePort):\(docker.enginePort)",
             "--publish=127.0.0.1:\(docker.proxyPort):\(docker.proxyPort)",
-            "--name=\(docker.containerName)", docker.image, "--access-token=\(token)"
+            "--name=\(docker.containerName)", docker.image, "--access-token=\(token)",
+            "--live-buffer-time=\(bufferSeconds)"
         )
         let id = result.standardOutContents
         guard result.terminationStatus == 0, !id.isEmpty else {

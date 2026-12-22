@@ -47,7 +47,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_: Notification) {
-        stopAceStreamServer()
+        stopAceStreamServer(terminating: true)
     }
 
     private var monitor: PlaybackRecovery?
@@ -80,7 +80,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 try await DockerEngine.ensureRunning()
                 try await DockerImage.ensureAvailable { self.setBuilding(true) }
                 guard pending != nil else { return }
-                let ready = try await AceStreamEngine.start()
+                let ready = try await AceStreamEngine.start(bufferSeconds: Preferences.buffer)
+                guard pending != nil else {
+                    Task { _ = await Process.runAsync("docker", "kill", ready.containerID) }
+                    return
+                }
                 engine = ready
                 play(ready)
             } catch {
@@ -138,12 +142,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         monitor = nil
     }
 
-    func stopAceStreamServer() {
+    func stopAceStreamServer(terminating: Bool = false) {
         resetMonitor()
         pending = nil
         os_log("Stopping AceStream server…")
         if let id = engine?.containerID {
-            _ = Process.runCommand("docker", "kill", id)
+            if terminating {
+                _ = Process.runCommand("docker", "kill", id)
+            } else {
+                Task { _ = await Process.runAsync("docker", "kill", id) }
+            }
         }
         engine = nil
         playerID = nil

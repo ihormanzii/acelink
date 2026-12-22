@@ -15,6 +15,7 @@ struct LaunchCheck {
             try await DockerImage.ensureAvailable { preconditionFailure("Unexpected rebuild") }
         } catch {
             guard CommandLine.arguments[2] == "failure", error is AppError else { throw error }
+            precondition(error.localizedDescription.hasSuffix("build failed at end"))
         }
         precondition(builds == (CommandLine.arguments[2] == "reuse" ? 0 : 1))
     }

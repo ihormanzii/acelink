@@ -38,7 +38,10 @@ case "$1" in
             test -f "$8/$file"
         done
         echo "$7" >> "$FAKE_DOCKER/builds"
-        if [ "${FAIL_BUILD:-0}" = 1 ]; then exit 1; fi
+        if [ "${FAIL_BUILD:-0}" = 1 ]; then
+            printf '%200000sbuild failed at end\n' '' >&2
+            exit 1
+        fi
         echo linux/arm64 > "$FAKE_DOCKER/$EXPECTED_VERSION"
         ;;
     *) exit 2 ;;

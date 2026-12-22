@@ -49,10 +49,11 @@ extension Process {
         let pipe = Pipe()
         process.standardOutput = pipe
         // BuildKit writes progress to stderr. Drain it while the process runs.
-        process.standardError = arguments.dropFirst().first == "build" ? pipe : FileHandle.nullDevice
+        let building = arguments.dropFirst().first == "build"
+        process.standardError = building ? pipe : FileHandle.nullDevice
         do {
             try process.run()
-            let output = pipe.readFile()
+            let output = pipe.readFile(tailBytes: building ? 8192 : nil)
             process.waitUntilExit()
             return CommandResult(terminationStatus: process.terminationStatus, standardOutContents: output)
         } catch {
