@@ -117,6 +117,6 @@ swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-
 "$root/recovery"
 
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library \
-    Tests/MenuCheck.swift 'Ace Link/Extensions/Bundle.swift' \
+    Tests/MenuCheck.swift 'Ace Link/LoadingIndicator.swift' 'Ace Link/Extensions/Bundle.swift' \
     'Ace Link/Menu/'{PartialMenu,InstallDockerMenu}.swift -o "$root/menu"
 "$root/menu" "$root"

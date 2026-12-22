@@ -2,7 +2,9 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-## What changed in 3.4.6
+## What changed in 3.4.7
+
+- The menu bar uses the native macOS progress indicator while waiting for Docker.
 
 - Ace Link checks the selected player before starting a container. Preparing the image on first launch still works without a player.
 
@@ -45,7 +47,7 @@ The app starts the server container only when requested. If you delete the local
 
 ### Update
 
-Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.4.6` locally if it is missing. The latest previous ARM64 version stays available for rollback. The app starts the container when you open a stream.
+Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.4.7` locally if it is missing. The latest previous ARM64 version stays available for rollback. The app starts the container when you open a stream.
 
 ### Troubleshooting
 

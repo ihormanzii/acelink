@@ -15,24 +15,11 @@ final class MainMenu: NSObject, NSMenuDelegate {
         player
     ]
 
-    let openHelpDialogItem = NSMenuItem(
-        title: "Help on opening streams…",
-        action: #selector(openHelpDialog(_:)),
-        keyEquivalent: ""
-    )
-
-    let quitItem = NSMenuItem(
-        title: "Quit Ace Link",
-        action: #selector(NSApplication.shared.terminate(_:)),
-        keyEquivalent: "q"
-    )
-
     init(title: String) {
         menu = NSMenu(title: title)
         super.init()
         menu.delegate = self
         menu.autoenablesItems = false
-        openHelpDialogItem.target = self
 
         let statsView = NSHostingView(rootView: StatisticsView(model: statistics))
         statsView.frame.size = statsView.fittingSize
@@ -46,11 +33,9 @@ final class MainMenu: NSObject, NSMenuDelegate {
             }
         }
 
-        let preferences = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
-        preferences.target = self
-        menu.addItem(preferences)
-        menu.addItem(openHelpDialogItem)
-        menu.addItem(quitItem)
+        menu.addItem(withTitle: "Settings…", action: #selector(showSettings), keyEquivalent: ",").target = self
+        menu.addItem(withTitle: "Help on opening streams…", action: #selector(openHelpDialog), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Quit Ace Link", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
 
         menuNeedsUpdate(menu)
     }
@@ -76,8 +61,7 @@ final class MainMenu: NSObject, NSMenuDelegate {
         }
     }
 
-    @objc
-    func openHelpDialog(_: NSMenuItem?) {
+    @objc private func openHelpDialog() {
         let alert = NSAlert()
         alert.messageText = "How to open a stream using Ace Link?"
         alert.informativeText = """

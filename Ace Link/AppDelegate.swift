@@ -13,8 +13,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.menu = mainMenu.menu
 
         if let statusItemButton = statusItem?.button {
-            loading.statusItemButton = statusItemButton
-            statusItemButton.image = NSImage(named: "StatusBarIcon")
+            loading.attach(to: statusItemButton)
+            if !starting { statusItemButton.image = NSImage(named: "StatusBarIcon") }
             statusItemButton.imageScaling = .scaleProportionallyDown
         }
 
@@ -63,16 +63,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func prepareEngine() {
         guard !starting else { return }
         starting = true
-        loading.start()
+        statusItem?.button?.image = nil
+        loading.startAnimation(nil)
         Task {
             defer {
                 starting = false
-                loading.stop()
-                setBuilding(false)
+                loading.stopAnimation(nil)
+                statusItem?.length = NSStatusItem.squareLength
+                statusItem?.button?.title = ""
+                statusItem?.button?.image = NSImage(named: "StatusBarIcon")
+                statusItem?.button?.toolTip = "Ace Link"
             }
             do {
                 statusItem?.button?.toolTip = "Waiting for Docker Desktop…"
-                let reusable = try await AceStreamEngine.prepare(reusing: engine) { self.setBuilding(true) }
+                let reusable = try await AceStreamEngine.prepare(reusing: engine) {
+                    self.loading.stopAnimation(nil)
+                    self.statusItem?.length = NSStatusItem.variableLength
+                    self.statusItem?.button?.title = "Building…"
+                    self.statusItem?.button?.toolTip = "Building the local ARM64 image…"
+                }
                 guard pending != nil else { return }
                 guard let player = AppConfig.playerBundle else {
                     throw AppError("Choose a player in the Ace Link menu.")
@@ -95,12 +104,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 NSAlert.error(error.localizedDescription)
             }
         }
-    }
-
-    private func setBuilding(_ building: Bool) {
-        statusItem?.length = building ? NSStatusItem.variableLength : NSStatusItem.squareLength
-        statusItem?.button?.title = building ? " Building…" : ""
-        statusItem?.button?.toolTip = building ? "Building the local ARM64 image…" : "Ace Link"
     }
 
     private func play(_ stream: StreamFile, in bundle: Bundle, using engine: AceStreamEngine) {

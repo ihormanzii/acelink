@@ -4,6 +4,15 @@ import AppKit
 struct MenuCheck {
     @MainActor
     static func main() throws {
+        let button = NSButton(frame: NSRect(x: 0, y: 0, width: 24, height: 24))
+        let spinner = LoadingIndicator()
+        spinner.attach(to: button)
+        spinner.startAnimation(nil)
+        precondition(spinner.style == .spinning && spinner.hitTest(.zero) == nil)
+        spinner.stopAnimation(nil)
+        precondition(!spinner.isDisplayedWhenStopped)
+        print("PASS native indicator and menu click handling")
+
         let docker = InstallDockerMenu()
         let items = docker.items
         precondition(items.last?.isSeparatorItem == true)
