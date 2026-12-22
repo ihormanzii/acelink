@@ -82,12 +82,12 @@ class HistoryMenu: PartialMenu {
 
     @objc
     private func openInFinder(_: NSMenuItem?) {
-        NSWorkspace.shared.openFile(AppConfig.streamsDir.path)
+        NSWorkspace.shared.open(AppConfig.streamsDir)
     }
 
     @objc
     private func openHistoryFile(_ sender: NSMenuItem?) {
-        guard let file = sender!.representedObject as? URL else {
+        guard let file = sender?.representedObject as? URL else {
             return
         }
         do {

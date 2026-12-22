@@ -23,19 +23,4 @@ extension String {
             return []
         }
     }
-
-    // Scrub AceStream and Magnet URI hashes.
-    func scrubHashes() -> String {
-        #if !DEBUG
-            if let regex = try? NSRegularExpression(pattern: "[a-fA-F0-9]{16,}") {
-                return regex.stringByReplacingMatches(
-                    in: self,
-                    options: [],
-                    range: NSRange(location: 0, length: count),
-                    withTemplate: "[HASH SCRUBBED]"
-                )
-            }
-        #endif
-        return self
-    }
 }

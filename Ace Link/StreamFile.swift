@@ -3,16 +3,11 @@ import Foundation
 import os
 
 struct StreamFile {
-    var hash: String
-    var type: AppConstants.StreamType
-    var title: String = "Unknown stream"
+    let hash: String
+    let type: AppConstants.StreamType
+
     var param: String {
-        switch type {
-        case AppConstants.StreamType.magnet:
-            return "infohash"
-        default:
-            return "id"
-        }
+        type == .magnet ? "infohash" : "id"
     }
 
     var streamURL: URL {
@@ -21,26 +16,25 @@ struct StreamFile {
             .appendingQuery(param, hash)
     }
 
-    var m3uData: String {
-        "#EXTM3U\n#EXTINF:0, Ace Link - \(title)\n\(streamURL.absoluteString)"
-    }
-
-    func addToHistory() {
-        let file = AppConfig.streamsDir.appendingPathComponent("\(title).m3u8")
-        os_log("Writing data file to %{public}s to maintain history.", file.path)
+    func addToHistory(title: String?) {
+        let separators = CharacterSet(charactersIn: "/:").union(.newlines)
+        let name = (title ?? "Ace Link").components(separatedBy: separators).joined(separator: "-")
+        let label = "\(name.prefix(90)) [\(hash.prefix(7))]"
+        let m3uData = "#EXTM3U\n#EXTINF:0, Ace Link - \(label)\n\(streamURL.absoluteString)"
+        let file = AppConfig.streamsDir.appendingPathComponent("\(label).m3u8")
         do {
-            try m3uData.write(to: file, atomically: false, encoding: .utf8)
+            try m3uData.write(to: file, atomically: true, encoding: .utf8)
         } catch {
             os_log("Writing data file failed.")
         }
     }
 
     func getURLForBundleType(_ bundle: Bundle) -> URL {
-        if param == "infohash" { return streamURL }
+        if type == .magnet { return streamURL }
         if bundle.isBrowser {
             return AppConstants.Docker.baseURL.appendingPathComponent("/webui/player/\(hash)")
         }
-        return URL(string: "http://127.0.0.1:\(AppConstants.Docker.proxyPort)/live")!
+        return AppConstants.Docker.proxyURL.appendingPathComponent("live")
             .appendingQuery("id", hash)
     }
 }

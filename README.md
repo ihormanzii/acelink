@@ -2,12 +2,18 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
+## What changed in 3.0.1
+
+- **macOS Sequoia 15.0 or later is required.** The player picker and history menu use current AppKit APIs.
+- Startup now uses Swift concurrency. If you open several links while Docker starts, Ace Link plays the last one.
+- The relay handles interrupted live streams separately from files and byte-range requests. History titles are requested after the engine accepts the playlist entry.
+
 ## Install on a Mac
 
-**No Xcode, Git or Terminal required.** Use an Apple Silicon Mac running macOS 12 or later with a version supported by [Docker Desktop](https://www.docker.com/products/docker-desktop/). Install a player such as [VLC](https://www.videolan.org/vlc/) or [IINA](https://iina.io/).
+**Installing from a DMG requires no Xcode, Git or Terminal.** Use an Apple Silicon Mac running macOS Sequoia 15.0 or later with a version supported by [Docker Desktop](https://www.docker.com/products/docker-desktop/). Install a player such as [VLC](https://www.videolan.org/vlc/) or [IINA](https://iina.io/).
 
 1. Start Docker Desktop and wait for it to be ready.
-2. Sign in to GitHub and open [Ace Link DMG builds](https://github.com/ihormanzii/acelink/actions/workflows/macos.yml). Select the latest successful run on `master` and download **Ace-Link-macOS-arm64** under **Artifacts**.
+2. Sign in to GitHub and open [Ace Link DMG builds](https://github.com/ihormanzii/acelink/actions/workflows/macos.yml). Select a successful run on `master` and download **Ace-Link-macOS-arm64** under **Artifacts**. If there is no successful run yet, [build from source](#build-from-source-optional) or wait for the next successful build.
 3. Extract the ZIP, open **Ace-Link-arm64.dmg** and drag **Ace Link** to **Applications**. Quit any older copy first. Eject the disk image and launch Ace Link from Applications.
 4. On first launch, **Building…** appears in the menu bar. Keep Docker Desktop running and stay online. Docker fetches the dependencies and builds the ARM64 image on your Mac. Subsequent launches reuse the matching local image.
 
@@ -22,7 +28,7 @@ The app starts the server container only when requested. If you delete the local
 
 ### Update
 
-Quit Ace Link, download the latest successful build and replace the app in Applications. Docker builds the matching image if needed.
+Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.0.1` locally if it is missing. The previous image stays available for rollback. The app starts the container when you open a stream.
 
 ### Troubleshooting
 
@@ -75,10 +81,11 @@ After building the image, run these checks from the repository directory.
 ```sh
 sh test-arm64.sh
 # Optional, with Go installed locally
-go test relay.go relay_test.go
+go test -race relay.go relay_test.go
+go vet relay.go relay_test.go
 ```
 
-The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests simulate an interrupted MPEG-TS stream and verify that finite files are never replayed.
+The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests cover MPEG-TS recovery, finite files, HTTP byte ranges and the retry limit.
 
 ## Components and limitations
 

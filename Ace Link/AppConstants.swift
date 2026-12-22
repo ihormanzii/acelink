@@ -20,7 +20,6 @@ public enum AppConstants {
     enum StreamType {
         case acestream
         case magnet
-        case none
     }
 
     enum Docker {
@@ -30,5 +29,6 @@ public enum AppConstants {
         static let enginePort = 6878
         static let image = "ihormanzii/acelink-arm64:\(AppConstants.version)"
         static let proxyPort = 6888
+        static let proxyURL = URL(string: "http://127.0.0.1:\(proxyPort)")!
     }
 }

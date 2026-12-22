@@ -3,7 +3,7 @@ import os
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
-    private var loading = LoadingIndicator()
+    private let loading = LoadingIndicator()
     private var launchedBundle: Bundle?
     private var engine: AceStreamEngine?
 
@@ -19,9 +19,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         // macOS may deliver an open-URL event before didFinishLaunching.
         if !starting && engine == nil && Process.runCommand("docker", "--version").terminationStatus == 0 {
-            starting = true
-            loading.start()
-            startAceStreamEngine()
+            prepareEngine()
         }
 
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -50,35 +48,51 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var starting = false
 
     func openStream(_ stream: StreamFile) {
-        monitor?.invalidate()
-        monitor = nil
-        idleSince = nil
+        resetMonitor()
         pending = stream
+        prepareEngine()
+    }
+
+    // While Docker starts, only the most recently requested stream is needed.
+    private func prepareEngine() {
         guard !starting else { return }
         starting = true
         loading.start()
-        if let engine = engine {
-            var req = URLRequest(url: AppConstants.Docker.baseURL.appendingPathComponent("webui/api/service").appendingQuery("method", "get_version"))
-            req.timeoutInterval = 1
-            URLSession.shared.dataTask(with: req) { _, response, _ in
-                DispatchQueue.main.async {
-                    if (response as? HTTPURLResponse)?.statusCode == 200 {
-                        self.play(engine)
-                    } else {
-                        self.startAceStreamEngine()
-                    }
+        Task { @MainActor in
+            defer {
+                starting = false
+                loading.stop()
+                setBuilding(false)
+            }
+            do {
+                if let engine, await engine.isRunning() {
+                    play(engine)
+                    return
                 }
-            }.resume()
-        } else {
-            startAceStreamEngine()
+                statusItem?.button?.toolTip = "Waiting for Docker Desktop…"
+                try await DockerEngine.ensureRunning()
+                try await DockerImage.ensureAvailable { self.setBuilding(true) }
+                guard pending != nil else { return }
+                let ready = try await AceStreamEngine.start()
+                engine = ready
+                play(ready)
+            } catch {
+                pending = nil
+                NSAlert.error(error.localizedDescription)
+            }
         }
     }
 
+    private func setBuilding(_ building: Bool) {
+        statusItem?.length = building ? NSStatusItem.variableLength : NSStatusItem.squareLength
+        statusItem?.button?.title = building ? " Building…" : ""
+        statusItem?.button?.toolTip = building ? "Building the local ARM64 image…" : "Ace Link"
+    }
+
     private func play(_ engine: AceStreamEngine) {
-        starting = false
-        loading.stop()
-        guard let stream = pending, !stream.hash.isEmpty else { return }
+        guard let stream = pending else { return }
         pending = nil
+        guard !stream.hash.isEmpty else { return }
         guard let bundle = AppConfig.playerBundle else {
             NSAlert.error("Choose a player in the Ace Link menu.")
             return
@@ -97,17 +111,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         // History must never block the player.
-        let metadata = AceStreamPlaylist(aceStreamEngine: engine, stream: stream)
-        metadata.task { _ in
-            var item = stream
-            let name = (metadata.title ?? "Ace Link").components(separatedBy: CharacterSet(charactersIn: "/:").union(.newlines)).joined(separator: "-")
-            item.title = "\(name.prefix(90)) [\(item.hash.prefix(7))]"
-            item.addToHistory()
+        Task {
+            let title = await engine.title(for: stream)
+            stream.addToHistory(title: title)
         }
     }
 
+    private func resetMonitor() {
+        monitor?.invalidate()
+        monitor = nil
+        idleSince = nil
+    }
+
     private func checkClients(_ timer: Timer) {
-        let url = URL(string: "http://127.0.0.1:\(AppConstants.Docker.proxyPort)/clients")!
+        let url = AppConstants.Docker.proxyURL.appendingPathComponent("clients")
         URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 3)) { _, response, _ in
             DispatchQueue.main.async {
                 guard self.monitor === timer else { return }
@@ -125,53 +142,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }.resume()
     }
 
-    private func startAceStreamEngine() {
-        statusItem?.button?.toolTip = "Waiting for Docker Desktop…"
-        DockerEngine().task { error in
-            if let message = error?.errorDescription {
-                self.statusItem?.button?.toolTip = "Ace Link"
-                self.starting = false; self.loading.stop()
-                NSAlert.error(message)
-                return
-            }
-
-            let image = DockerImage()
-            image.onBuild = {
-                self.statusItem?.button?.toolTip = "Building the local ARM64 image…"
-                self.statusItem?.length = NSStatusItem.variableLength
-                self.statusItem?.button?.title = " Building…"
-            }
-            image.task { error in
-                self.statusItem?.button?.title = ""
-                self.statusItem?.length = NSStatusItem.squareLength
-                self.statusItem?.button?.toolTip = "Ace Link"
-                if let message = error?.errorDescription {
-                    self.starting = false; self.loading.stop()
-                    NSAlert.error(message)
-                    return
-                }
-
-                guard self.pending != nil else {
-                    self.starting = false
-                    self.loading.stop()
-                    return
-                }
-                os_log("Starting AceStream server…")
-                let launchedContainer = AceStreamEngine()
-                launchedContainer.task { error in
-                    if let message = error?.errorDescription {
-                        self.starting = false; self.loading.stop()
-                        NSAlert.error(message)
-                        return
-                    }
-
-                    self.engine = launchedContainer
-                    self.play(launchedContainer)
-                }
-            }
-        }
-    }
-
     func detectLaunchedBundleTerminated(_ notification: Notification) {
         guard let launchedBundle = launchedBundle else {
             return
@@ -186,9 +156,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func stopAceStreamServer() {
-        monitor?.invalidate()
-        monitor = nil
-        idleSince = nil
+        resetMonitor()
         os_log("Stopping AceStream server…")
         if let id = engine?.containerID {
             _ = Process.runCommand("docker", "kill", id)

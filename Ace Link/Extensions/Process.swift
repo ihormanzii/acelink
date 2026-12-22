@@ -7,6 +7,18 @@ struct CommandResult {
 
 extension Process {
     static func runCommand(_ arguments: String...) -> CommandResult {
+        execute(arguments)
+    }
+
+    static func runAsync(_ arguments: String...) async -> CommandResult {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: execute(arguments))
+            }
+        }
+    }
+
+    private static func execute(_ arguments: [String]) -> CommandResult {
         let process = Process()
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         var env = ProcessInfo.processInfo.environment

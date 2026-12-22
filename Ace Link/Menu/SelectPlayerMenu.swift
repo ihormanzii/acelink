@@ -1,5 +1,5 @@
 import Cocoa
-import Foundation
+import UniformTypeIdentifiers
 import os
 
 class SelectPlayerMenu: PartialMenu {
@@ -29,18 +29,12 @@ class SelectPlayerMenu: PartialMenu {
             "com.apple.QuickTimePlayerX",
             "com.apple.Safari"
         ]
-        if let player = getFirstInstalledBundle(bundleIdentifiers: playerBundleIdentifiers) {
-            setPlayer(bundle: player)
-        }
-    }
-
-    private func getFirstInstalledBundle(bundleIdentifiers: [String]) -> Bundle? {
-        for identifier in bundleIdentifiers {
-            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier) {
-                return Bundle(url: url)
+        for identifier in playerBundleIdentifiers {
+            if let player = NSWorkspace.shared.getBundle(bundleID: identifier) {
+                setPlayer(bundle: player)
+                return
             }
         }
-        return nil
     }
 
     @objc
@@ -48,10 +42,10 @@ class SelectPlayerMenu: PartialMenu {
         let dialog = NSOpenPanel()
 
         dialog.message = "Select a media player"
-        dialog.allowedFileTypes = ["app"]
+        dialog.allowedContentTypes = [.applicationBundle]
         dialog.allowsMultipleSelection = false
-        dialog.canChooseDirectories = true
-        dialog.directoryURL = URL(string: "file:///Applications")
+        dialog.canChooseDirectories = false
+        dialog.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
         dialog.showsHiddenFiles = false
         dialog.treatsFilePackagesAsDirectories = false
 
@@ -64,8 +58,12 @@ class SelectPlayerMenu: PartialMenu {
     }
 
     func setPlayer(bundle: Bundle) {
+        guard let id = bundle.bundleIdentifier, id != Bundle.main.bundleIdentifier else {
+            NSAlert.error("Choose a media player such as VLC or IINA.")
+            return
+        }
         warnCapabilities(bundle: bundle)
-        AppConfig.playerBundleIdentifier = bundle.bundleIdentifier
+        AppConfig.playerBundleIdentifier = id
     }
 
     private func warnCapabilities(bundle: Bundle) {
@@ -75,11 +73,6 @@ class SelectPlayerMenu: PartialMenu {
             // codec.
             // Browsers are unable to play the adts audio codec, which is relatively popular in
             // streams.
-            return
-        }
-
-        if bundle.bundleIdentifier == Bundle.main.infoDictionary!["CFBundleIdentifier"] as? String {
-            NSAlert.error("This causes the universe to implode.")
             return
         }
 

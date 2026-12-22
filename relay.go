@@ -5,6 +5,7 @@ import (
 	"errors"
 	"io"
 	"log"
+	"mime"
 	"net"
 	"net/http"
 	"os"
@@ -50,82 +51,104 @@ func relay(w http.ResponseWriter, r *http.Request) {
 	forward(w, r, "http://"+engine+"/ace/getstream?id="+id, 12*time.Second, time.Second)
 }
 
+const maxRetries = 6
+
 func forward(w http.ResponseWriter, r *http.Request, target string, idle, delay time.Duration) {
-	started := false
-	buf := make([]byte, 32768)
-	for failures := 0; failures < 7; failures++ {
-		if failures > 0 {
+	req, err := http.NewRequestWithContext(r.Context(), r.Method, target, nil)
+	if err != nil {
+		http.Error(w, "invalid source", http.StatusBadGateway)
+		return
+	}
+	if value := r.Header.Get("Range"); value != "" {
+		req.Header.Set("Range", value)
+	}
+
+	stream := liveStream{writer: w, buf: make([]byte, 32*1024)}
+	for attempt := 0; attempt <= maxRetries; attempt++ {
+		if attempt > 0 {
 			select {
 			case <-r.Context().Done():
 				return
-			case <-time.After(delay << min(failures-1, 3)):
+			case <-time.After(delay << min(attempt-1, 3)):
 			}
 		}
-		ctx, cancel := context.WithCancel(r.Context())
-		req, _ := http.NewRequestWithContext(ctx, r.Method, target, nil)
-		if s := r.Header.Get("Range"); s != "" {
-			req.Header.Set("Range", s)
-		}
-		resp, err := client.Do(req)
-		if err == nil && resp.StatusCode >= 200 && resp.StatusCode < 300 {
-			finite := resp.ContentLength >= 0 || resp.StatusCode == 206 || r.Method == "HEAD"
-			if !started {
-				for _, k := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"} {
-					if val := resp.Header.Get(k); val != "" {
-						w.Header().Set(k, val)
-					}
-				}
-				w.Header().Set("Cache-Control", "no-store")
-				w.WriteHeader(resp.StatusCode)
-				started = true
-			}
-			if finite {
-				io.CopyBuffer(w, resp.Body, buf)
-				resp.Body.Close()
-				cancel()
-				return
-			}
-			// Never splice a partial MPEG-TS packet into the next connection.
-			packet := 1
-			if resp.Header.Get("Content-Type") == "video/mp2t" {
-				packet = 188
-			}
-			pending := 0
-			since := time.Now()
-			for {
-				timer := time.AfterFunc(idle, cancel)
-				n, readErr := resp.Body.Read(buf[pending:])
-				timer.Stop()
-				pending += n
-				n = pending - pending%packet
-				if n > 0 {
-					if _, e := w.Write(buf[:n]); e != nil {
-						resp.Body.Close()
-						cancel()
-						return
-					}
-					pending = copy(buf, buf[n:pending])
-					w.(http.Flusher).Flush()
-					if time.Since(since) > 10*time.Second {
-						failures = 0
-					}
-				}
-				if readErr != nil {
-					break
-				}
-			}
-		}
-		if resp != nil {
-			resp.Body.Close()
-		}
-		cancel()
-		if r.Context().Err() != nil {
+		if !stream.transfer(req, idle) || r.Context().Err() != nil {
 			return
 		}
-		log.Print("live source interrupted")
+		if stream.stable {
+			attempt = 0
+		}
 	}
-	if !started {
-		http.Error(w, "stream unavailable", 503)
+	if !stream.started {
+		http.Error(w, "stream unavailable", http.StatusServiceUnavailable)
+	}
+}
+
+type liveStream struct {
+	writer  http.ResponseWriter
+	buf     []byte
+	started bool
+	stable  bool
+}
+
+// transfer owns one source connection. Only an interrupted live source should retry.
+func (s *liveStream) transfer(req *http.Request, idle time.Duration) (retry bool) {
+	s.stable = false
+	ctx, cancel := context.WithCancel(req.Context())
+	defer cancel()
+	resp, err := client.Do(req.WithContext(ctx))
+	if err != nil {
+		return true
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return true
+	}
+
+	if !s.started {
+		for _, key := range []string{"Content-Type", "Content-Length", "Content-Range", "Accept-Ranges"} {
+			if value := resp.Header.Get(key); value != "" {
+				s.writer.Header().Set(key, value)
+			}
+		}
+		s.writer.Header().Set("Cache-Control", "no-store")
+		s.writer.WriteHeader(resp.StatusCode)
+		s.started = true
+	}
+	if resp.ContentLength >= 0 || resp.StatusCode == http.StatusPartialContent || req.Method == http.MethodHead {
+		io.CopyBuffer(s.writer, resp.Body, s.buf)
+		return false
+	}
+	return s.copyLive(resp, idle, cancel)
+}
+
+func (s *liveStream) copyLive(resp *http.Response, idle time.Duration, cancel context.CancelFunc) (retry bool) {
+	// Keep incomplete MPEG-TS packets local to this connection.
+	packet := 1
+	if kind, _, _ := mime.ParseMediaType(resp.Header.Get("Content-Type")); kind == "video/mp2t" {
+		packet = 188
+	}
+	pending := 0
+	since := time.Now()
+	controller := http.NewResponseController(s.writer)
+	for {
+		timer := time.AfterFunc(idle, cancel)
+		n, err := resp.Body.Read(s.buf[pending:])
+		timer.Stop()
+		pending += n
+		if ready := pending - pending%packet; ready > 0 {
+			if _, writeErr := s.writer.Write(s.buf[:ready]); writeErr != nil {
+				return false
+			}
+			if flushErr := controller.Flush(); flushErr != nil && !errors.Is(flushErr, http.ErrNotSupported) {
+				return false
+			}
+			pending = copy(s.buf, s.buf[ready:pending])
+			s.stable = time.Since(since) > 10*time.Second
+		}
+		if err != nil {
+			return true
+		}
 	}
 }
 
