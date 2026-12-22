@@ -28,7 +28,6 @@ public enum AppConstants {
         static let bundleID = "com.docker.docker"
         static let containerName = "acelink-arm64-v2"
         static let enginePort = 6878
-        static let archive = Bundle.main.url(forResource: "acelink-arm64", withExtension: "tar.gz")
         static let image = "ihormanzii/acelink-arm64:\(AppConstants.version)"
         static let proxyPort = 6888
     }

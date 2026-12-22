@@ -1,62 +1,40 @@
 import Foundation
-import os
 
-// Weak maps to store additional data for the extension.
-private let standardOutputMap = NSMapTable<Process, NSString>.weakToStrongObjects()
-private let standardErrorMap = NSMapTable<Process, NSString>.weakToStrongObjects()
+struct CommandResult {
+    let terminationStatus: Int32
+    let standardOutContents: String
+}
 
 extension Process {
-    var standardOutContents: String {
-        get { (standardOutputMap.object(forKey: self) as String?) ?? "" }
-        set { standardOutputMap.setObject(NSString(string: newValue), forKey: self) }
-    }
-
-    var standardErrorContents: String {
-        get { (standardErrorMap.object(forKey: self) as String?) ?? "" }
-        set { standardErrorMap.setObject(NSString(string: newValue), forKey: self) }
-    }
-
-    var userDockerSocket: String? {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        let userSocketPath = home.path + "/.docker/run/docker.sock"
-        if FileManager.default.fileExists(atPath: userSocketPath) {
-            return userSocketPath
+    static func runCommand(_ arguments: String...) -> CommandResult {
+        let process = Process()
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        var env = ProcessInfo.processInfo.environment
+        let paths = [env["PATH"] ?? "/usr/bin:/bin", "/usr/local/bin", "/opt/homebrew/bin",
+                     "/opt/local/bin", "/Applications/Docker.app/Contents/Resources/bin", home + "/.docker/bin"]
+        env["PATH"] = paths.joined(separator: ":")
+        env["HOME"] = home
+        env["DOCKER_DEFAULT_PLATFORM"] = "linux/arm64"
+        let socket = home + "/.docker/run/docker.sock"
+        if FileManager.default.fileExists(atPath: socket) {
+            env["DOCKER_HOST"] = "unix://" + socket
+            env.removeValue(forKey: "DOCKER_CONTEXT")
         }
-        return nil
-    }
-
-    static func runCommand(_ arguments: String...) -> Self {
-        let process = Self()
-
-        process.launchPath = "/usr/bin/env"
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
         process.arguments = arguments
-        process.environment = [
-            // Modify PATH to include dirs containing local binaries.
-            "PATH": ProcessInfo.processInfo.environment["PATH"]! + ":/usr/local/bin:/opt/homebrew/bin:/opt/local/bin:/Applications/Docker.app/Contents/Resources/bin:" + FileManager.default.homeDirectoryForCurrentUser.path + "/.docker/bin",
-            "DOCKER_DEFAULT_PLATFORM": "linux/arm64",
-        ]
-
-        // Docker-for-Mac allows both /Users/<user>/.docker/run/docker.sock (new)
-        // and /var/run/docker.sock (legacy but supported).
-        if let userDockerSocket = process.userDockerSocket {
-            process.environment?["DOCKER_HOST"] = "unix://" + userDockerSocket
+        process.environment = env
+        process.standardInput = FileHandle.nullDevice
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        // BuildKit writes progress to stderr. Drain it while the process runs.
+        process.standardError = arguments.dropFirst().first == "build" ? pipe : FileHandle.nullDevice
+        do {
+            try process.run()
+            let output = pipe.readFile()
+            process.waitUntilExit()
+            return CommandResult(terminationStatus: process.terminationStatus, standardOutContents: output)
+        } catch {
+            return CommandResult(terminationStatus: -1, standardOutContents: error.localizedDescription)
         }
-
-        os_log("Running command: %{public}@", arguments.first ?? "unknown")
-
-        let outputPipe = Pipe(), errorPipe = Pipe()
-
-        process.standardOutput = outputPipe
-        process.standardError = errorPipe
-        process.launch()
-        process.waitUntilExit()
-
-        process.standardOutContents = outputPipe.readFile()
-        process.standardErrorContents = errorPipe.readFile()
-
-        os_log("StandardOut: %{public}@", process.standardOutContents.scrubHashes())
-        os_log("standardError: %{public}@", process.standardErrorContents.scrubHashes())
-
-        return process
     }
 }

@@ -17,6 +17,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             statusItemButton.imageScaling = .scaleProportionallyDown
         }
 
+        // macOS may deliver an open-URL event before didFinishLaunching.
+        if !starting && engine == nil && Process.runCommand("docker", "--version").terminationStatus == 0 {
+            starting = true
+            loading.start()
+            startAceStreamEngine()
+        }
+
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didTerminateApplicationNotification,
             object: nil,
@@ -119,22 +126,36 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func startAceStreamEngine() {
-        os_log("Starting Docker…")
+        statusItem?.button?.toolTip = "Waiting for Docker Desktop…"
         DockerEngine().task { error in
             if let message = error?.errorDescription {
+                self.statusItem?.button?.toolTip = "Ace Link"
                 self.starting = false; self.loading.stop()
                 NSAlert.error(message)
                 return
             }
 
-            os_log("Checking local Docker image…")
-            DockerImage().task { error in
+            let image = DockerImage()
+            image.onBuild = {
+                self.statusItem?.button?.toolTip = "Building the local ARM64 image…"
+                self.statusItem?.length = NSStatusItem.variableLength
+                self.statusItem?.button?.title = " Building…"
+            }
+            image.task { error in
+                self.statusItem?.button?.title = ""
+                self.statusItem?.length = NSStatusItem.squareLength
+                self.statusItem?.button?.toolTip = "Ace Link"
                 if let message = error?.errorDescription {
                     self.starting = false; self.loading.stop()
                     NSAlert.error(message)
                     return
                 }
 
+                guard self.pending != nil else {
+                    self.starting = false
+                    self.loading.stop()
+                    return
+                }
                 os_log("Starting AceStream server…")
                 let launchedContainer = AceStreamEngine()
                 launchedContainer.task { error in
