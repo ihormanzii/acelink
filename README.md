@@ -8,19 +8,15 @@ Version 2.2.0 uses a local image, reuses the running engine when switching strea
 
 You need an Apple Silicon Mac, macOS 12 or later, Xcode with its command line tools, Docker Desktop and a media player. Use a macOS version supported by your installed Xcode and Docker Desktop.
 
-Start Docker Desktop, then run the following commands.
+Start Docker Desktop and quit any running copy of Ace Link. Run this once on a new Mac.
 
 ```sh
-git clone https://github.com/ihormanzii/acelink.git
-cd acelink
-make docker
-xcodebuild -scheme 'Ace Link' -configuration Release \
-  -derivedDataPath builds/DerivedData ARCHS=arm64 \
-  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build
-open 'builds/DerivedData/Build/Products/Release/Ace Link.app'
+git clone https://github.com/ihormanzii/acelink.git && cd acelink && make install
 ```
 
-The app is signed locally and has no Apple notarization. To install it permanently, quit any older copy and move the built app to Applications. Keep only one installed copy to avoid conflicts over the `acestream://` URL scheme. The original Homebrew cask installs the upstream app.
+Already cloned the repository? Run **`make install`** from its directory. To update later, quit Ace Link and run `git pull --ff-only && make install`.
+
+The installer builds the ARM64 Docker image and macOS app, verifies the local signature, installs the app in `/Applications`, and launches it. If another app handles `acestream://`, macOS may ask you to confirm the switch. The installer leaves your magnet link preference unchanged. The app is locally signed without Apple notarization. The original Homebrew cask installs the upstream app.
 
 1. Select **Change media player…** in the Ace Link menu.
 2. Copy an Ace Stream link and select **Open stream**, or open an `acestream://` link directly.

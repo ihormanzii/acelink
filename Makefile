@@ -4,9 +4,18 @@ RELEASEDIR ?= $(CURDIR)/builds/Ace.Link.$(VERSION)
 DOCKER_BUILDKIT ?= 1
 DOCKER_DEFAULT_PLATFORM := linux/arm64
 
+IMAGE ?= acelink-local:arm64-v2
+
+.PHONY: docker install
 docker:
 	# Create docker image
-	docker build --platform $(DOCKER_DEFAULT_PLATFORM) . --tag acelink-local:arm64-v2 --progress=plain
+	docker build --platform $(DOCKER_DEFAULT_PLATFORM) . --tag "$(IMAGE)" --progress=plain
+
+install: docker
+	xcodebuild -quiet -scheme 'Ace Link' -configuration Release \
+		-derivedDataPath builds/DerivedData ARCHS=arm64 \
+		CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build
+	sh scripts/install.sh "$(DESTDIR)"
 
 build:
 	# Create a build
