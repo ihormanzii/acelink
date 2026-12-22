@@ -8,9 +8,11 @@ struct LaunchCheck {
         precondition(AppConstants.Docker.image == "ihormanzii/acelink-arm64:" + expected)
         var builds = 0
         do {
+            precondition(Process.dockerInstalled)
             try await DockerEngine.ensureRunning()
             try await DockerImage.ensureAvailable { builds += 1 }
             precondition(CommandLine.arguments[2] != "failure")
+            try await DockerImage.ensureAvailable { preconditionFailure("Unexpected rebuild") }
         } catch {
             guard CommandLine.arguments[2] == "failure", error is AppError else { throw error }
         }

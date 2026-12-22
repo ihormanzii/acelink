@@ -6,6 +6,18 @@ struct CommandResult {
 }
 
 extension Process {
+    private static let searchPath = [
+        ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin", "/usr/local/bin",
+        "/opt/homebrew/bin", "/opt/local/bin", "/Applications/Docker.app/Contents/Resources/bin",
+        FileManager.default.homeDirectoryForCurrentUser.path + "/.docker/bin"
+    ].joined(separator: ":")
+
+    static var dockerInstalled: Bool {
+        searchPath.split(separator: ":").contains {
+            FileManager.default.isExecutableFile(atPath: String($0) + "/docker")
+        }
+    }
+
     static func runCommand(_ arguments: String...) -> CommandResult {
         execute(arguments)
     }
@@ -22,9 +34,7 @@ extension Process {
         let process = Process()
         let home = FileManager.default.homeDirectoryForCurrentUser.path
         var env = ProcessInfo.processInfo.environment
-        let paths = [env["PATH"] ?? "/usr/bin:/bin", "/usr/local/bin", "/opt/homebrew/bin",
-                     "/opt/local/bin", "/Applications/Docker.app/Contents/Resources/bin", home + "/.docker/bin"]
-        env["PATH"] = paths.joined(separator: ":")
+        env["PATH"] = searchPath
         env["HOME"] = home
         env["DOCKER_DEFAULT_PLATFORM"] = "linux/arm64"
         let socket = home + "/.docker/run/docker.sock"

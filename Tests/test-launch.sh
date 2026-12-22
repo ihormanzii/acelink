@@ -15,6 +15,7 @@ case "$1" in
         case "$2" in
             inspect) cat "$FAKE_DOCKER/${5##*:}" ;;
             ls)
+                echo checked >> "$FAKE_DOCKER/scans"
                 test "$5" = ihormanzii/acelink-arm64
                 if [ -f "$FAKE_DOCKER/list" ]; then cat "$FAKE_DOCKER/list"; fi
                 ;;
@@ -62,6 +63,7 @@ run() {
 version=$(cat VERSION)
 export FAIL_BUILD=0
 run 0.0.1 build
+test "$(wc -l < "$FAKE_DOCKER/scans")" -eq 1
 run 0.0.1 reuse
 run "$version" build
 run "$version" reuse

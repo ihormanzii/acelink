@@ -71,7 +71,7 @@ final class MainMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         statisticsItem.isHidden = !Preferences.statsEnabled
         statisticsSeparator.isHidden = statisticsItem.isHidden
-        let canPlay = Process.runCommand("docker", "--version").terminationStatus == 0
+        let canPlay = Process.dockerInstalled
         for menu in partialMenus {
             menu.update(canPlay: canPlay)
         }

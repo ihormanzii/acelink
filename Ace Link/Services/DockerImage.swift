@@ -1,12 +1,16 @@
 import Foundation
 
 enum DockerImage {
+    @MainActor private static var checkedOldImages = false
+
     @MainActor
     static func ensureAvailable(onBuild: () -> Void) async throws {
         if !(await isAvailable()) {
             try await build(onBuild: onBuild)
         }
         // Only prune after verifying the requested image, never on a failed upgrade.
+        guard !checkedOldImages else { return }
+        checkedOldImages = true
         await removeOldVersions()
     }
 

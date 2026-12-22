@@ -20,7 +20,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         // macOS may deliver an open-URL event before didFinishLaunching.
-        if !starting && engine == nil && Process.runCommand("docker", "--version").terminationStatus == 0 {
+        if !starting && engine == nil && Process.dockerInstalled {
             prepareEngine()
         }
 
