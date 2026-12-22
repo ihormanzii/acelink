@@ -31,8 +31,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             guard let id = app?.bundleIdentifier else { return }
             Task { @MainActor in
-                guard self?.playerID == id else { return }
-                self?.stopAceStreamServer()
+                guard let self, self.playerID == id else { return }
+                self.playerID = nil
+                // A TV may still be watching. The relay idle timer handles live playback.
+                if self.monitor == nil { self.stopAceStreamServer() }
             }
         }
     }
@@ -115,7 +117,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             recovery.startMonitoring { [weak self] action in
                 guard let self else { return }
                 switch action {
-                case .reopen: self.openStream(stream)
+                case .reopen:
+                    if self.playerID != nil { self.openStream(stream) }
+                    else { self.stopAceStreamServer() }
                 case .stop: self.stopAceStreamServer()
                 case .wait: break
                 }

@@ -18,8 +18,8 @@ struct AceStreamEngine {
         _ = await Process.runAsync("docker", "rm", "-f", docker.containerName)
         let result = await Process.runAsync(
             "docker", "run", "--rm", "--pull=never", "--init", "--detach",
-            "--publish=127.0.0.1:\(docker.enginePort):\(docker.enginePort)",
-            "--publish=127.0.0.1:\(docker.proxyPort):\(docker.proxyPort)",
+            "--publish=\(docker.enginePort):\(docker.enginePort)",
+            "--publish=\(docker.proxyPort):\(docker.proxyPort)",
             "--name=\(docker.containerName)", docker.image, "--access-token=\(token)",
             "--live-buffer-time=\(bufferSeconds)"
         )

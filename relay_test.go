@@ -120,3 +120,36 @@ func TestStats(t *testing.T) {
 		t.Fatal("incorrect statistics")
 	}
 }
+
+// Echo the selected ID in place of an engine. No external stream is contacted.
+type echoChannel struct{}
+
+func (echoChannel) RoundTrip(r *http.Request) (*http.Response, error) {
+	body := []byte(r.URL.Query().Get("id"))
+	return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(body)), ContentLength: int64(len(body))}, nil
+}
+
+func TestCurrentChannel(t *testing.T) {
+	previous := client
+	client = &http.Client{Transport: echoChannel{}}
+	currentChannel.Store(nil)
+	t.Cleanup(func() { client = previous; currentChannel.Store(nil) })
+
+	check := func(method, path string, status int, want string) {
+		t.Helper()
+		w := httptest.NewRecorder()
+		relay(w, httptest.NewRequest(method, path, nil))
+		if w.Code != status || (want != "" && w.Body.String() != want) {
+			t.Fatalf("%s %s: got %d %q", method, path, w.Code, w.Body.String())
+		}
+	}
+	a := "0123456789012345678901234567890123456789"
+	b := "abcdef0123456789012345678901234567890123"
+	check("GET", "/live", 404, "")
+	check("GET", "/live?id="+a, 200, a)
+	check("HEAD", "/live?id="+b, 200, "")
+	check("GET", "/live?id=bad", 404, "")
+	check("GET", "/live", 200, a)
+	check("GET", "/live?id="+b, 200, b)
+	check("GET", "/live", 200, b)
+}

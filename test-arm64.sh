@@ -19,4 +19,5 @@ for marker in '/ace/manifest.m3u8?id=0123456789012345678901234567890123456789' '
     printf '%s\n' "$page" | grep -Fq "$marker"
 done
 test "$(curl -fsS -o /dev/null -w "%{http_code}" "http://$(docker port "$id" 6888/tcp)/clients")" = 204
+test "$(curl -sS -o /dev/null -w "%{http_code}" "http://$(docker port "$id" 6888/tcp)/live")" = 404
 curl -fsS "http://$(docker port "$id" 6888/tcp)/stats" | grep -E '"memory_bytes":[1-9][0-9]*'

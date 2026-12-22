@@ -2,7 +2,13 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-## What changed in 3.4.8
+## What changed in 3.5.0
+
+- Restored the original Docker port bindings. **While the engine is running, Docker publishes 6878 (engine and control API) and 6888 (relay and statistics) on all host interfaces.** Use only on a trusted network. No sharing password or switch is provided. Do not forward either port on your router.
+- Open `http://<Mac-IP>:6888/live` in VLC on a TV. The link uses the last valid channel ID requested through the live relay. Reopen the same link after changing channels. For a stable address, reserve the Mac's IPv4 address on your router.
+- Start a live channel on the Mac first. You can quit VLC on the Mac after the TV connects to the relay. Keep Ace Link open and your Mac awake. Direct engine and magnet playback bypass the relay.
+
+## Changes in 3.4.8
 
 - Simplified sleep and network monitoring, stream statistics decoding and version checks for Docker cleanup.
 
@@ -49,7 +55,7 @@ The app starts the server container only when requested. If you delete the local
 
 ### Update
 
-Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.4.8` locally if it is missing. The latest previous ARM64 version stays available for rollback. The app starts the container when you open a stream.
+Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.5.0` locally if it is missing. The latest previous ARM64 version stays available for rollback. The app starts the container when you open a stream.
 
 ### Troubleshooting
 
@@ -73,7 +79,7 @@ For server-only use, you need Git, Make and Docker with Linux ARM64 support. You
 
 ```sh
 docker run --platform linux/arm64 --pull=never --rm --init \
-  -p 127.0.0.1:6878:6878 -p 127.0.0.1:6888:6888 \
+  -p 6878:6878 -p 6888:6888 \
   "ihormanzii/acelink-arm64:$(cat VERSION)"
 ```
 
@@ -86,13 +92,13 @@ docker run --platform linux/arm64 --pull=never --rm --init \
 | Relay statistics | `http://127.0.0.1:6888/stats` |
 | Engine version | `http://127.0.0.1:6878/webui/api/service?method=get_version` |
 
-Keep both ports bound to localhost. For a custom configuration, add `-v "$PWD/acestream.conf:/opt/acestream/acestream.conf:ro"` before the image name. Keep `--bind-all` inside the container so Docker can forward requests.
+For local-only standalone use, replace the publish flags with `-p 127.0.0.1:6878:6878 -p 127.0.0.1:6888:6888`. For a custom configuration, add `-v "$PWD/acestream.conf:/opt/acestream/acestream.conf:ro"` before the image name. Keep `--bind-all` inside the container so Docker can forward requests.
 
 ## Recovery and resource use
 
 - The relay retries an interrupted live source or a read stalled for 12 seconds. Retry delays are 1, 2, 4, 8, 8 and 8 seconds. A sustained connection resets the retry counter. The container also restarts the engine after a crash.
 - Files with a known length and partial responses are passed through once. Magnet links go directly to the engine. The browser player uses its own Video.js retry logic.
-- For relay playback, the app polls every 3 seconds and stops the container after 90 seconds of confirmed inactivity by default. Choose 30 seconds, 90 seconds, 5 minutes or Never in Settings. Quitting the player also stops the app-managed container. Standalone mode has no idle shutdown.
+- For relay playback, the app polls every 3 seconds and stops the container after 90 seconds of confirmed inactivity by default. Choose 30 seconds, 90 seconds, 5 minutes or Never in Settings. Quitting the Mac player leaves live relay sessions running until the idle timeout. Quitting Ace Link stops the container. Standalone mode has no idle shutdown.
 - The default live buffer is 6 seconds. The configured 64 MiB live cache is not a total memory limit. Long sessions can consume more memory.
 - If Docker stops, the player disconnects, or retries run out, reopen the stream link.
 

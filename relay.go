@@ -30,6 +30,7 @@ var client = &http.Client{
 }
 
 var clients atomic.Int64
+var currentChannel atomic.Pointer[string]
 
 func relay(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/stats" && r.Method == http.MethodGet {
@@ -45,10 +46,23 @@ func relay(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	id := r.URL.Query().Get("id")
-	if r.URL.Path != "/live" || !valid.MatchString(id) || (r.Method != "GET" && r.Method != "HEAD") {
+	if r.URL.Path != "/live" || (r.Method != http.MethodGet && r.Method != http.MethodHead) {
 		http.NotFound(w, r)
 		return
+	}
+	id := r.URL.Query().Get("id")
+	if r.URL.RawQuery == "" {
+		if current := currentChannel.Load(); current != nil {
+			id = *current
+		}
+	}
+	if !valid.MatchString(id) {
+		http.NotFound(w, r)
+		return
+	}
+	// A TV can reopen /live without needing to know the channel ID.
+	if r.Method == http.MethodGet && r.URL.RawQuery != "" {
+		currentChannel.Store(&id)
 	}
 	clients.Add(1)
 	defer clients.Add(-1)

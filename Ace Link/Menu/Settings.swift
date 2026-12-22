@@ -31,7 +31,7 @@ struct SettingsView: View {
                     Text("Never").tag(0)
                 }
             } header: { Text("Menu bar") } footer: {
-                Text("The timer starts when the last player disconnects from the live relay. Quitting the player also stops the engine.")
+                Text("The timer starts when the last player disconnects from the live relay. A TV connected to the live relay can keep watching after you quit the Mac player.")
             }
             HStack {
                 Button("Restore Defaults") {
