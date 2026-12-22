@@ -1,39 +1,27 @@
 VERSION := $(shell cat VERSION)
-ARCHIVEDIR ?= $(CURDIR)/builds/archives/Ace.Link.$(VERSION).xcarchive
-RELEASEDIR ?= $(CURDIR)/builds/Ace.Link.$(VERSION)
-DOCKER_BUILDKIT ?= 1
 DOCKER_DEFAULT_PLATFORM := linux/arm64
 
-IMAGE ?= acelink-local:arm64-v2
+IMAGE ?= ihormanzii/acelink-arm64
 
-.PHONY: docker install
+.PHONY: docker install app build release tag
 docker:
 	# Create docker image
-	docker build --platform $(DOCKER_DEFAULT_PLATFORM) . --tag "$(IMAGE)" --progress=plain
+	docker build --platform $(DOCKER_DEFAULT_PLATFORM) . --tag "$(IMAGE):$(VERSION)" --progress=plain
 
-install: docker
+app:
 	xcodebuild -quiet -scheme 'Ace Link' -configuration Release \
-		-derivedDataPath builds/DerivedData ARCHS=arm64 \
+		-derivedDataPath builds/DerivedData ARCHS=arm64 MARKETING_VERSION="$(VERSION)" \
 		CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build
+
+install: docker app
 	sh scripts/install.sh "$(DESTDIR)"
 
-build:
-	# Create a build
-	agvtool new-marketing-version $(VERSION)
-	xcodebuild -scheme 'Ace Link' archive -archivePath $(ARCHIVEDIR)
+build: app
+
+release: docker app
+	bash scripts/export-image.sh
+	bash scripts/package.sh
 
 tag:
-	# Create a new release tag
-	git tag $(VERSION)
-	git push origin --tags
-
-release:
-	# Create a new release DMG from the latest build
-	rm -rf $(RELEASEDIR)
-	mkdir -p $(RELEASEDIR)
-	cp -R '$(ARCHIVEDIR)/Products/Applications/Ace Link.app' $(RELEASEDIR)
-	ln -s /Applications $(RELEASEDIR)/Applications
-	hdiutil create -volname "Ace Link $(VERSION)" -srcfolder $(RELEASEDIR) -ov -format UDZO $(RELEASEDIR).dmg
-	rm -rf $(RELEASEDIR)
-	open -a finder $(CURDIR)/builds
-	open https://github.com/blaise-io/acelink/releases/new
+	git tag "v$(VERSION)"
+	git push origin "refs/tags/v$(VERSION)"

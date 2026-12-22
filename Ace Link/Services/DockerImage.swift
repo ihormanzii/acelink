@@ -2,7 +2,15 @@ import Foundation
 
 class DockerImage: Service {
     override var defaultError: String {
-        "Load the ARM64 image with docker load or run make docker in the Ace Link source directory."
+        if AppConstants.Docker.archive != nil {
+            return "Could not import the bundled ARM64 image. Check Docker Desktop and free disk space, then reopen the stream."
+        }
+        return "Run make docker in the Ace Link source directory."
+    }
+
+    override func run() {
+        guard let archive = AppConstants.Docker.archive else { return }
+        _ = Process.runCommand("docker", "load", "--quiet", "--input", archive.path)
     }
 
     override func hasRunSuccesfully() -> Bool {
@@ -14,6 +22,6 @@ class DockerImage: Service {
     }
 
     override func check() {
-        callbackInMainThread(AppError(defaultError))
+        callbackInMainThread(hasRunSuccesfully() ? nil : AppError(defaultError))
     }
 }

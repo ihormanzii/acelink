@@ -1,12 +1,80 @@
-name: Test ARM64 image
-on: [push, pull_request]
+name: Build Ace Link for Apple Silicon
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
-  docker:
+  engine:
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
       - run: go test relay.go relay_test.go
       - run: make docker
       - run: sh test-arm64.sh
+      - run: bash scripts/export-image.sh
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Ace-Link-Docker-arm64
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  dmg:
+    needs: engine
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: Ace-Link-Docker-arm64
+          path: dist
+      - run: make app
+      - run: bash scripts/package.sh
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: Ace-Link-macOS-arm64
+          path: |
+            dist/Ace-Link-arm64.dmg
+            dist/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: dmg
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Verify and publish the tested files
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(cat image.txt)" = "ihormanzii/acelink-arm64:${GITHUB_REF_NAME#v}"
+          sha256sum -c SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "Ace Link ${GITHUB_REF_NAME#v} for Apple Silicon" \
+            --notes "Download **Ace-Link-arm64.dmg** and drag Ace Link to Applications. Docker Desktop and a media player such as VLC are required. The app imports the bundled ARM64 engine on first use. No Xcode or separate image download is needed. This build is ad hoc signed and has no Apple notarization. The standalone Docker archive is optional." \
+            Ace-Link-arm64.dmg acelink-arm64.tar.gz SHA256SUMS

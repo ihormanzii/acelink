@@ -3,7 +3,7 @@ import Foundation
 import os
 
 class InstallDockerMenu: PartialMenu {
-    private let downloadURL = URL(string: "https://download.docker.com/mac/stable/Docker.dmg")!
+    private let downloadURL = URL(string: "https://www.docker.com/products/docker-desktop/")!
 
     private let statusItem = NSMenuItem(
         title: "Docker is required to play streams",

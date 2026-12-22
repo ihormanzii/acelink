@@ -32,7 +32,7 @@ extension Process {
         process.arguments = arguments
         process.environment = [
             // Modify PATH to include dirs containing local binaries.
-            "PATH": ProcessInfo.processInfo.environment["PATH"]! + ":/usr/local/bin:/opt/homebrew/bin:/opt/local/bin",
+            "PATH": ProcessInfo.processInfo.environment["PATH"]! + ":/usr/local/bin:/opt/homebrew/bin:/opt/local/bin:/Applications/Docker.app/Contents/Resources/bin:" + FileManager.default.homeDirectoryForCurrentUser.path + "/.docker/bin",
             "DOCKER_DEFAULT_PLATFORM": "linux/arm64",
         ]
 

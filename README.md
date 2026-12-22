@@ -2,9 +2,19 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-Version 2.2.0 uses a local image, reuses the running engine when switching streams, and fetches history titles in the background. A Go relay keeps the player connection open during short live stream interruptions.
+## Install on a Mac
 
-## Build and run
+[**Download Ace Link for Apple Silicon (.dmg)**](https://github.com/ihormanzii/acelink/releases/latest/download/Ace-Link-arm64.dmg) · [All releases and checksums](https://github.com/ihormanzii/acelink/releases)
+
+1. Install [Docker Desktop for Apple Silicon](https://www.docker.com/products/docker-desktop/) and a media player such as VLC. Start Docker Desktop.
+2. Quit any older copy of Ace Link. Open the DMG, drag **Ace Link** to **Applications**, then open the installed app.
+3. Select **Change media player…** in the menu bar and open an `acestream://` link. The first stream takes a little longer while Ace Link imports the bundled ARM64 image into Docker.
+
+The DMG includes the engine. You can skip the separate Docker archive, Git and Xcode. The app requires macOS 12 or later and a macOS version supported by Docker Desktop. It is ad hoc signed and has no Apple notarization. macOS may block the initial launch. See [Apple's guide to opening apps](https://support.apple.com/en-us/102445).
+
+The app reuses the engine across streams and fetches history titles in the background. The Go relay keeps the player connection open during short live stream interruptions.
+
+## Build from source (optional)
 
 You need an Apple Silicon Mac, macOS 12 or later, Xcode with its command line tools, Docker Desktop and a media player. Use a macOS version supported by your installed Xcode and Docker Desktop.
 
@@ -22,16 +32,16 @@ The installer builds the ARM64 Docker image and macOS app, verifies the local si
 2. Copy an Ace Stream link and select **Open stream**, or open an `acestream://` link directly.
 3. If another app opens the link, test this build explicitly with `open -a '/Applications/Ace Link.app' 'acestream://YOUR_CONTENT_ID'`.
 
-The app expects the local image `acelink-local:arm64-v2` and starts a container named `acelink-arm64-v2`. Run `make docker` again after changing the image sources. Quit and reopen Ace Link to use the rebuilt image.
+The app uses the versioned local image `ihormanzii/acelink-arm64:3.0.0` and starts a container named `acelink-arm64-v2`. Run `make docker` again after changing the image sources. Quit and reopen Ace Link to use the rebuilt image.
 
 ## Standalone server
 
-After `make docker`, quit the menu bar app to free ports 6878 and 6888. Run the server in a terminal.
+Quit the menu bar app to free ports 6878 and 6888. Download [the Docker archive](https://github.com/ihormanzii/acelink/releases/latest/download/acelink-arm64.tar.gz) and load it with `docker load -i acelink-arm64.tar.gz`. Skip this step if you already built the image with `make docker` or opened a stream with the matching app. Use the tag shown by Docker for your release.
 
 ```sh
 docker run --platform linux/arm64 --pull=never --rm --init \
   -p 127.0.0.1:6878:6878 -p 127.0.0.1:6888:6888 \
-  acelink-local:arm64-v2
+  ihormanzii/acelink-arm64:3.0.0
 ```
 
 | Purpose | Local URL |
@@ -61,6 +71,12 @@ go test relay.go relay_test.go
 ```
 
 The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests simulate an interrupted MPEG-TS stream and verify that finite files are never replayed.
+
+## Packaging and releases
+
+GitHub Actions tests the relay and engine on Linux ARM64, exports the image, and builds the DMG on macOS. A push to master or a manual run produces downloadable workflow artifacts. Pushing a tag matching `v<VERSION>` also publishes the DMG, standalone Docker archive and SHA-256 checksums to GitHub Releases. No registry login is required.
+
+For a local distribution build, run `make release` on Apple Silicon. Outputs go to `dist/`. Bump `VERSION` before publishing a changed engine so existing installations import the new tag.
 
 ## Components and limitations
 

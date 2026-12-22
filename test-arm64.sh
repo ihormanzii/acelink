@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 export DOCKER_DEFAULT_PLATFORM=linux/arm64
-image=acelink-local:arm64-v2
+image="ihormanzii/acelink-arm64:$(cat VERSION)"
 test "$(docker image inspect --format '{{.Os}}/{{.Architecture}}' "$image")" = linux/arm64
 id=$(docker run --pull=never -d --rm -p 127.0.0.1::6878 -p 127.0.0.1::6888 "$image" --access-token=probe)
 trap 'docker stop -t 2 "$id" >/dev/null' EXIT
