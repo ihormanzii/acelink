@@ -12,8 +12,22 @@ set -eu
 case "$1" in
     version) echo 1 ;;
     image)
-        test "$2" = inspect
-        cat "$FAKE_DOCKER/${5##*:}"
+        case "$2" in
+            inspect) cat "$FAKE_DOCKER/${5##*:}" ;;
+            ls)
+                test "$5" = ihormanzii/acelink-arm64
+                if [ -f "$FAKE_DOCKER/list" ]; then cat "$FAKE_DOCKER/list"; fi
+                ;;
+            rm)
+                test "$3" = --no-prune
+                echo "$4" >> "$FAKE_DOCKER/removed"
+                ;;
+            *) exit 2 ;;
+        esac
+        ;;
+    ps)
+        test "$2" = -aq
+        if [ "$4" = ancestor=ihormanzii/acelink-arm64:1.1.0 ]; then echo stopped-container; fi
         ;;
     build)
         test "$2 $3 $4" = "--platform linux/arm64 --load"
@@ -59,6 +73,23 @@ rm "$FAKE_DOCKER/$version"
 FAIL_BUILD=1 run "$version" failure
 run "$version" build
 run "$version" reuse
+
+# Keep the newest older ARM64 tag, any version referenced by a container,
+# newer versions, other repositories, non-release tags and other architectures.
+for tag in 1.0.0 1.1.0 1.9.0 1.10.0 99.0.0 latest 1.0.0-test; do
+    echo "ihormanzii/acelink-arm64:$tag" >> "$FAKE_DOCKER/list"
+    echo linux/arm64 > "$FAKE_DOCKER/$tag"
+done
+echo linux/amd64 > "$FAKE_DOCKER/1.8.0"
+echo ihormanzii/acelink-arm64:1.8.0 >> "$FAKE_DOCKER/list"
+echo "ihormanzii/acelink-arm64:$version" >> "$FAKE_DOCKER/list"
+echo other/repo:1.0.0 >> "$FAKE_DOCKER/list"
+rm "$FAKE_DOCKER/$version"
+FAIL_BUILD=1 run "$version" failure
+test ! -e "$FAKE_DOCKER/removed"
+run "$version" build
+printf 'ihormanzii/acelink-arm64:1.9.0\nihormanzii/acelink-arm64:1.0.0\n' | diff - "$FAKE_DOCKER/removed"
+echo "PASS targeted cleanup after successful upgrade"
 
 # Exercise the actual installer without registering an app or touching /Applications.
 staging="$root/staging"

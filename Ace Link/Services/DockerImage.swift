@@ -3,7 +3,15 @@ import Foundation
 enum DockerImage {
     @MainActor
     static func ensureAvailable(onBuild: () -> Void) async throws {
-        if await isAvailable() { return }
+        if !(await isAvailable()) {
+            try await build(onBuild: onBuild)
+        }
+        // Only prune after verifying the requested image, never on a failed upgrade.
+        await removeOldVersions()
+    }
+
+    @MainActor
+    private static func build(onBuild: () -> Void) async throws {
         guard let context = Bundle.main.resourceURL?.appendingPathComponent("Docker"),
               FileManager.default.fileExists(atPath: context.appendingPathComponent("Dockerfile").path) else {
             throw AppError("Docker build files are missing. Reinstall Ace Link.")
@@ -16,9 +24,44 @@ enum DockerImage {
         }
     }
 
-    private static func isAvailable() async -> Bool {
+    private static func isAvailable(_ image: String = AppConstants.Docker.image) async -> Bool {
         let result = await Process.runAsync("docker", "image", "inspect", "--format",
-                                            "{{.Os}}/{{.Architecture}}", AppConstants.Docker.image)
+                                            "{{.Os}}/{{.Architecture}}", image)
         return result.terminationStatus == 0 && result.standardOutContents == "linux/arm64"
+    }
+
+    private static func versionParts(_ tag: String) -> [Int]? {
+        let parts = tag.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return nil }
+        let numbers = parts.compactMap { Int($0) }
+        guard numbers.count == 3, numbers.allSatisfy({ $0 >= 0 }),
+              numbers.map(String.init).joined(separator: ".") == tag else { return nil }
+        return numbers
+    }
+
+    private static func removeOldVersions() async {
+        let repo = AppConstants.Docker.repository
+        guard let current = versionParts(AppConstants.version) else { return }
+        let images = await Process.runAsync("docker", "image", "ls", "--format", "{{.Repository}}:{{.Tag}}", repo)
+        guard images.terminationStatus == 0 else { return }
+
+        let older = images.standardOutContents.split(separator: "\n").compactMap { line -> [Int]? in
+            guard line.hasPrefix(repo + ":"), let parts = versionParts(String(line.dropFirst(repo.count + 1))),
+                  parts.lexicographicallyPrecedes(current) else { return nil }
+            return parts
+        }.sorted { $1.lexicographicallyPrecedes($0) }
+
+        var keptRollback = false
+        for version in older {
+            let image = repo + ":" + version.map(String.init).joined(separator: ".")
+            guard await isAvailable(image) else { continue }
+            if !keptRollback {
+                keptRollback = true
+                continue
+            }
+            let containers = await Process.runAsync("docker", "ps", "-aq", "--filter", "ancestor=" + image)
+            guard containers.terminationStatus == 0, containers.standardOutContents.isEmpty else { continue }
+            _ = await Process.runAsync("docker", "image", "rm", "--no-prune", image)
+        }
     }
 }
