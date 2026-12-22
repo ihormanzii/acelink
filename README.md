@@ -1,48 +1,77 @@
-> [!WARNING]
-> Due to time constraints, I will not review issues or pull requests unless core functionality is broken for most users. I am open to transferring ownership of this project to contributors who have selflessly helped improving this project in 2025 or before. You are also welcome to fork the project. If a fork gains traction within the community, I will archive this project and link to the fork.
+# Ace Link for Apple Silicon
 
-# Ace Link
+Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-Ace Link is a menu bar app that allows playing Ace Streams on macOS. 
+Version 2.2.0 uses a local image, reuses the running engine when switching streams, and fetches history titles in the background. A Go relay keeps the player connection open during short live stream interruptions.
 
-Play an Ace Stream or Magnet in any media player by pasting the URL in the Ace Link menu, or open an acestream or magnet link in Ace Link.
+## Build and run
 
-## [Download for macOS](https://github.com/blaise-io/acelink/releases/download/2.1.0/Ace.Link.2.1.0.dmg)
+You need an Apple Silicon Mac, macOS 12 or later, Xcode with its command line tools, Docker Desktop and a media player. Use a macOS version supported by your installed Xcode and Docker Desktop.
 
- - Install using HomeBrew: `brew install --cask ace-link`
- - [Download an older version](https://github.com/blaise-io/acelink/releases)
-
-Requires Docker and macOS High Sierra (10.13) or later.
-
-<img src="acelink.png" width="350" alt="Ace Link" />
-
-### Media players
-
-Ace Link allows selecting your own media player. Ace Link does not transcode streams, so pick a player that supports popular audio and video codecs. VLC, IINA and MPV are free and open source media players that are able to play nearly anything. QuickTime and web browsers will play most streams, but not all. 
-
-### Signing
-
-Ace Link is an unsigned app because Apple does not allow p2p related applications. If your version of macOS does not allow opening unsigned applications, [follow these instructions to bypass this restriction](https://apple.stackexchange.com/a/240560).
-
-### Ace Stream server only
-
-If you just want to run the AceStream engine, you can do so without Ace Link:
+Start Docker Desktop, then run the following commands.
 
 ```sh
-docker run --platform=linux/amd64 --rm -p 6878:6878 blaiseio/acelink
-# now open http://<network ip>:6878/ace/getstream?id=<acestream id>
-# or http://<network ip>:6878/ace/getstream?infohash=<magnet uri> in a player
+git clone https://github.com/ihormanzii/acelink.git
+cd acelink
+make docker
+xcodebuild -scheme 'Ace Link' -configuration Release \
+  -derivedDataPath builds/DerivedData ARCHS=arm64 \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual build
+open 'builds/DerivedData/Build/Products/Release/Ace Link.app'
 ```
 
-If you want to use a custom acestream.conf: 
-```
-docker run --platform=linux/amd64 --rm -p 6878:6878 -v "$(pwd)/acestream.conf:/opt/acestream/acestream.conf" blaiseio/acelink
+The app is signed locally and has no Apple notarization. To install it permanently, quit any older copy and move the built app to Applications. Keep only one installed copy to avoid conflicts over the `acestream://` URL scheme. The original Homebrew cask installs the upstream app.
+
+1. Select **Change media player…** in the Ace Link menu.
+2. Copy an Ace Stream link and select **Open stream**, or open an `acestream://` link directly.
+3. If another app opens the link, test this build explicitly with `open -a '/Applications/Ace Link.app' 'acestream://YOUR_CONTENT_ID'`.
+
+The app expects the local image `acelink-local:arm64-v2` and starts a container named `acelink-arm64-v2`. Run `make docker` again after changing the image sources. Quit and reopen Ace Link to use the rebuilt image.
+
+## Standalone server
+
+After `make docker`, quit the menu bar app to free ports 6878 and 6888. Run the server in a terminal.
+
+```sh
+docker run --platform linux/arm64 --pull=never --rm --init \
+  -p 127.0.0.1:6878:6878 -p 127.0.0.1:6888:6888 \
+  acelink-local:arm64-v2
 ```
 
-### View Ace Link logs
+| Purpose | Local URL |
+| --- | --- |
+| Live playback with reconnection | `http://127.0.0.1:6888/live?id=<40-hex-content-id>` |
+| Direct engine playback | `http://127.0.0.1:6878/ace/getstream?id=<content-id>` |
+| Magnet playback | `http://127.0.0.1:6878/ace/getstream?infohash=<infohash>` |
+| Browser player | `http://127.0.0.1:6878/webui/player/<content-id>` |
+| Engine version | `http://127.0.0.1:6878/webui/api/service?method=get_version` |
 
-1. Open Console.app
-2. In the Console.app search field, type `Process: Ace Link`
-3. Click on *Start* or *Start streaming*
-4. Launch Ace Link and perform an action you want to debug
-5. It should now start populating Console.app with debug information
+Keep both ports bound to localhost. For a custom configuration, add `-v "$PWD/acestream.conf:/opt/acestream/acestream.conf:ro"` before the image name. Keep `--bind-all` inside the container so Docker can forward requests.
+
+## Recovery and resource use
+
+- The relay retries an interrupted live source or a read stalled for 12 seconds. Retry delays are 1, 2, 4, 8, 8 and 8 seconds. A sustained connection resets the retry counter. The container also restarts the engine after a crash.
+- Files with a known length and partial responses are passed through once. Magnet links go directly to the engine. The browser player uses its own Video.js retry logic.
+- For relay playback, the app polls every 15 seconds and stops the container after at least 90 seconds of confirmed inactivity. Quitting the player also stops the app-managed container. Standalone mode has no idle shutdown.
+- The default live buffer is 6 seconds. The configured 64 MiB live cache is not a total memory limit. Long sessions can consume more memory.
+- If Docker stops, the player disconnects, or retries run out, reopen the stream link.
+
+## Verification
+
+```sh
+sh test-arm64.sh
+# Optional, with Go installed locally
+go test relay.go relay_test.go
+```
+
+The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests simulate an interrupted MPEG-TS stream and verify that finite files are never replayed.
+
+## Components and limitations
+
+The Dockerfile uses Alpine 3.25.1 and a digest-pinned [jopsis/acestream](https://github.com/jopsis/docker-acestream-aceserve) v3.2.17-fix image for the Android ARM64 engine and libraries. The engine includes legacy Python 3.8.1. Replacing it requires a compatible engine build. The browser player loads Video.js 8.24.1 from jsDelivr with integrity checks.
+
+The engine can log attestation failures and a missing WebRTC library (`libwilhelm.so`). Live playback and reconnection were tested with VLC. WebRTC support is unverified.
+
+## Credits and license
+
+Based on [Ace Link by Blaise Kal](https://github.com/blaise-io/acelink). See the [MIT license](LICENSE) for the project code. Third-party components retain their respective licenses.

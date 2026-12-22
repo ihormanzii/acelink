@@ -9,42 +9,33 @@ class AceStreamEngine: Service {
 
     override var defaultError: String { "Cannot run AceStream server." }
 
-    override init() {
-        _ = Process.runCommand("docker", "kill", AppConstants.Docker.containerName)
-        super.init()
-    }
+    override var checkEverySeconds: Double { 0.1 }
 
     override func run() {
+        _ = Process.runCommand("docker", "rm", "-f", AppConstants.Docker.containerName)
         let process = Process.runCommand(
             "docker",
             "run",
-            "--rm",
+            "--rm", "--pull=never", "--init",
             "--detach",
-            "--publish=\(AppConstants.Docker.enginePort):\(AppConstants.Docker.enginePort)",
-            "--publish=\(AppConstants.Docker.proxyPort):\(AppConstants.Docker.proxyPort)",
+            "--publish=127.0.0.1:\(AppConstants.Docker.enginePort):\(AppConstants.Docker.enginePort)",
+            "--publish=127.0.0.1:\(AppConstants.Docker.proxyPort):\(AppConstants.Docker.proxyPort)",
             "--name=\(AppConstants.Docker.containerName)",
             AppConstants.Docker.image,
-            "--client-console",
-            "--access-token=\(token)",
-            "--allow-user-config",
-            "--bind-all",
-            "--live-buffer-time=15",
-            "--live-cache-type=memory",
-            "-–vod-buffer=15",
-            "--vod-cache-type=memory"
+            "--access-token=\(token)"
         )
-        if process.standardOutContents.isEmpty {
+        if process.terminationStatus != 0 || process.standardOutContents.isEmpty {
             os_log("Cannot get engine ID...")
-            callback(nil)
             return
         }
         containerID = process.standardOutContents
     }
 
     override func check() {
+        guard containerID != nil else { callbackInMainThread(AppError("Cannot start ARM64 engine. Check ports 6878 and 6888.")); return }
         let serverURL = AppConstants.Docker.baseURL
             .appendingPathComponent("/webui/app/\(token)/server")
-        os_log("Check server up at %{public}@ …", serverURL.absoluteString)
+        os_log("Checking Ace Stream readiness…")
         urlSession.dataTask(with: serverURL) { data, _, _ in
             if let data = data, let str = String(data: data, encoding: .utf8) {
                 self.accessToken = str.matches(for: "\"access_token\": \"([^\"]{64})\"").first

@@ -18,6 +18,7 @@ class AceStreamPlaylist: Service {
     let stream: StreamFile
     var title: String?
 
+    override var maxWait: DispatchTimeInterval { .seconds(8) }
     override var defaultError: String { "Cannot get stream title." }
 
     init(aceStreamEngine: AceStreamEngine, stream: StreamFile) {
@@ -42,7 +43,7 @@ class AceStreamPlaylist: Service {
             .appendingQuery("token", aceStreamEngine.accessToken!)
 
         urlSession.jsonDataTask(with: url, decodable: GetPlaylistResponse.self) { data in
-            if let playlist = data?.result.playlist.first {
+            if let playlist = data?.result.playlist.last {
                 os_log("Got title: %s", playlist.title)
                 self.title = playlist.title
                 self.callbackInMainThread()

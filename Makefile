@@ -2,15 +2,14 @@ VERSION := $(shell cat VERSION)
 ARCHIVEDIR ?= $(CURDIR)/builds/archives/Ace.Link.$(VERSION).xcarchive
 RELEASEDIR ?= $(CURDIR)/builds/Ace.Link.$(VERSION)
 DOCKER_BUILDKIT ?= 1
-DOCKER_DEFAULT_PLATFORM ?= linux/amd64
+DOCKER_DEFAULT_PLATFORM := linux/arm64
 
 docker:
 	# Create docker image
-	docker build . --tag blaiseio/acelink:$(VERSION) --progress=plain
+	docker build --platform $(DOCKER_DEFAULT_PLATFORM) . --tag acelink-local:arm64-v2 --progress=plain
 
 build:
 	# Create a build
-	sed -i '' 's/[0-9]\.[0-9]\.[0-9]/$(VERSION)/g' README.md
 	agvtool new-marketing-version $(VERSION)
 	xcodebuild -scheme 'Ace Link' archive -archivePath $(ARCHIVEDIR)
 

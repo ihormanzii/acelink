@@ -26,9 +26,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func application(_: NSApplication, open urls: [URL]) {
-        if Process.runCommand("docker", "--version").terminationStatus != 0 {
-            return
-        }
         if let url = urls.first, let stream = ExtractStream.from(applicationURL: url) {
             openStream(stream)
         } else {
@@ -38,122 +35,102 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_: Notification) {
         stopAceStreamServer()
-        terminateLaunchedBundle()
     }
+
+    private var monitor: Timer?
+    private var idleSince: TimeInterval?
+    private var pending: StreamFile?
+    private var starting = false
 
     func openStream(_ stream: StreamFile) {
-        terminateLaunchedBundle()
-        os_log("Open stream: %{public}s=%s", stream.param, stream.hash)
-
-        startAceStreamEngine {
-            os_log("Ace Stream engine ready.")
-            let engine = self.engine!
-
-            if stream.hash.isEmpty {
-                // Just prepare the server, some websites launch acestream:// without args,
-                // task communicate directly with the server.
-                os_log("No stream hash, leaving the engine running…")
-                self.loading.stop()
-                return
-            }
-
-            self.prepareStream(engine: engine, stream: stream) { stream in
-                self.launchStreamInEngine(engine: engine, stream: stream) { bundle, url in
-                    os_log(
-                        "Launching %{public}@ with URL %s…",
-                        bundle.debugDescription,
-                        url.debugDescription
-                    )
-
-                    NSWorkspace.shared.open(
-                        [url], withAppBundleIdentifier: bundle.bundleIdentifier,
-                        options: [],
-                        additionalEventParamDescriptor: nil,
-                        launchIdentifiers: nil
-                    )
-
-                    self.launchedBundle = bundle
-                    self.loading.stop()
+        monitor?.invalidate()
+        monitor = nil
+        idleSince = nil
+        pending = stream
+        guard !starting else { return }
+        starting = true
+        loading.start()
+        if let engine = engine {
+            var req = URLRequest(url: AppConstants.Docker.baseURL.appendingPathComponent("webui/api/service").appendingQuery("method", "get_version"))
+            req.timeoutInterval = 1
+            URLSession.shared.dataTask(with: req) { _, response, _ in
+                DispatchQueue.main.async {
+                    if (response as? HTTPURLResponse)?.statusCode == 200 {
+                        self.play(engine)
+                    } else {
+                        self.startAceStreamEngine()
+                    }
                 }
-            }
+            }.resume()
+        } else {
+            startAceStreamEngine()
         }
     }
 
-    func prepareStream(
-        engine: AceStreamEngine,
-        stream: StreamFile,
-        callback: @escaping (StreamFile) -> Void
-    ) {
-        os_log("Preparing stream…")
-
-        let aceStreamPlaylist = AceStreamPlaylist(aceStreamEngine: engine, stream: stream)
-        aceStreamPlaylist.task { error in
-            if let message = error?.errorDescription {
-                self.loading.stop()
-                NSAlert.error(message)
-                return
+    private func play(_ engine: AceStreamEngine) {
+        starting = false
+        loading.stop()
+        guard let stream = pending, !stream.hash.isEmpty else { return }
+        pending = nil
+        guard let bundle = AppConfig.playerBundle else {
+            NSAlert.error("Choose a player in the Ace Link menu.")
+            return
+        }
+        let url = stream.getURLForBundleType(bundle)
+        launchedBundle = bundle
+        if url.port == AppConstants.Docker.proxyPort {
+            monitor = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] timer in
+                self?.checkClients(timer)
             }
+        }
+        NSWorkspace.shared.open([url], withApplicationAt: bundle.bundleURL,
+                                configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            if let error = error {
+                DispatchQueue.main.async { NSAlert.error(error.localizedDescription) }
+            }
+        }
+        // History must never block the player.
+        let metadata = AceStreamPlaylist(aceStreamEngine: engine, stream: stream)
+        metadata.task { _ in
+            var item = stream
+            let name = (metadata.title ?? "Ace Link").components(separatedBy: CharacterSet(charactersIn: "/:").union(.newlines)).joined(separator: "-")
+            item.title = "\(name.prefix(90)) [\(item.hash.prefix(7))]"
+            item.addToHistory()
+        }
+    }
 
-            os_log("Waiting for peers…")
-            stream.waitForPeers { result in
-                if let message = result?.errorDescription {
-                    self.loading.stop()
-                    NSAlert.error(message)
+    private func checkClients(_ timer: Timer) {
+        let url = URL(string: "http://127.0.0.1:\(AppConstants.Docker.proxyPort)/clients")!
+        URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 3)) { _, response, _ in
+            DispatchQueue.main.async {
+                guard self.monitor === timer else { return }
+                guard (response as? HTTPURLResponse)?.statusCode == 204 else {
+                    self.idleSince = nil
                     return
                 }
-
-                var stream = stream
-                stream.title = "\(aceStreamPlaylist.title!) [\(stream.hash.prefix(7))]"
-                stream.addToHistory()
-
-                callback(stream)
+                let now = ProcessInfo.processInfo.systemUptime
+                if let start = self.idleSince {
+                    if now - start >= 90 { self.stopAceStreamServer() }
+                } else {
+                    self.idleSince = now
+                }
             }
-        }
+        }.resume()
     }
 
-    func launchStreamInEngine(
-        engine: AceStreamEngine,
-        stream: StreamFile,
-        callback: @escaping (Bundle, URL) -> Void
-    ) {
-        os_log("Starting server for opening acelink.m3u8 over http…")
-
-        guard let bundle = AppConfig.playerBundle else {
-            NSAlert.error("Cannot get player")
-            return
-        }
-
-        if bundle.isBrowser {
-            callback(bundle, stream.getURLForBundleType(bundle))
-            return
-        }
-
-        PlaylistServer(engine: engine, stream: stream).task { error in
-            if let message = error?.errorDescription {
-                self.loading.stop()
-                NSAlert.error(message)
-                return
-            }
-
-            callback(bundle, stream.getURLForBundleType(bundle))
-        }
-    }
-
-    func startAceStreamEngine(_ callback: @escaping () -> Void) {
-        loading.start()
-
+    private func startAceStreamEngine() {
         os_log("Starting Docker…")
         DockerEngine().task { error in
             if let message = error?.errorDescription {
-                self.loading.stop()
+                self.starting = false; self.loading.stop()
                 NSAlert.error(message)
                 return
             }
 
-            os_log("Pulling Docker image…")
+            os_log("Checking local Docker image…")
             DockerImage().task { error in
                 if let message = error?.errorDescription {
-                    self.loading.stop()
+                    self.starting = false; self.loading.stop()
                     NSAlert.error(message)
                     return
                 }
@@ -162,13 +139,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 let launchedContainer = AceStreamEngine()
                 launchedContainer.task { error in
                     if let message = error?.errorDescription {
-                        self.loading.stop()
+                        self.starting = false; self.loading.stop()
                         NSAlert.error(message)
                         return
                     }
 
                     self.engine = launchedContainer
-                    callback()
+                    self.play(launchedContainer)
                 }
             }
         }
@@ -187,26 +164,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func terminateLaunchedBundle() {
-        guard let launchedBundle = launchedBundle else {
-            return
-        }
-        if launchedBundle.isBrowser {
-            os_log("Launched bundle is browser which may have other tabs open, not terminating.")
-            self.launchedBundle = nil
-            return
-        }
-
-        for runningApplication in NSWorkspace.shared.runningApplications
-            where runningApplication.bundleIdentifier == launchedBundle.bundleIdentifier {
-            os_log("Terminate launched bundle: %{public}@", launchedBundle)
-            runningApplication.terminate()
-            self.launchedBundle = nil
-        }
-    }
-
     func stopAceStreamServer() {
+        monitor?.invalidate()
+        monitor = nil
+        idleSince = nil
         os_log("Stopping AceStream server…")
-        _ = Process.runCommand("docker", "kill", AppConstants.Docker.containerName)
+        if let id = engine?.containerID {
+            _ = Process.runCommand("docker", "kill", id)
+        }
+        engine = nil
+        launchedBundle = nil
     }
 }

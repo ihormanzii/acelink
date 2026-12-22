@@ -6,7 +6,6 @@ class MainMenu: NSMenu {
         InstallDockerMenu(),
         OpenStreamMenu(),
         HistoryMenu(),
-        UpdateMenu(),
         SelectPlayerMenu()
     ]
 

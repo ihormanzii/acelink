@@ -22,9 +22,9 @@ public enum AppConstants {
     enum Docker {
         static let baseURL = URL(string: "http://127.0.0.1:\(enginePort)")!
         static let bundleID = "com.docker.docker"
-        static let containerName = "acelink--ace-stream-server"
+        static let containerName = "acelink-arm64-v2"
         static let enginePort = 6878
-        static let image = "blaiseio/acelink:\(AppConstants.version)"
+        static let image = "acelink-local:arm64-v2"
         static let proxyPort = 6888
     }
 }

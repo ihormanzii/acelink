@@ -23,7 +23,6 @@
 		4DE97F2E26A45F6B00432554 /* player.html in Resources */ = {isa = PBXBuildFile; fileRef = 4DE97F2D26A45F6B00432554 /* player.html */; };
 		4DE97F3026A4652900432554 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 4DE97F2F26A4652900432554 /* README.md */; };
 		AD5A8022FAB8D399F2C0D627 /* URLSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A88734E6F5BA877F00D41 /* URLSession.swift */; };
-		AD5A80E628235858EAB10D6C /* PlaylistServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A8985772955383DE6F9FD /* PlaylistServer.swift */; };
 		AD5A816994F7B6FAEF5AC7F0 /* FileManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A87A890E9387B4F78C835 /* FileManager.swift */; };
 		AD5A8225147415D74A2F48D3 /* acelink.png in Resources */ = {isa = PBXBuildFile; fileRef = AD5A8FCB503ABA8B866D285D /* acelink.png */; };
 		AD5A82BE61F53B57EE2B4CC6 /* ExtractStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A8477B4DB7C74F2732511 /* ExtractStream.swift */; };
@@ -40,7 +39,6 @@
 		AD5A8AA375A29B3B6B7C4B7F /* Service.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A8936895AD49047CC3118 /* Service.swift */; };
 		AD5A8AFFC8E5D483298F1D99 /* AppError.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A806B5F7355F010954D07 /* AppError.swift */; };
 		AD5A8B1147DBEFCDB64C9215 /* NSAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A8F6F082636C5D21A3C6E /* NSAlert.swift */; };
-		AD5A8BAC68DF8FA7D78C1FAC /* StreamPeers.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A80670EFB8FEC13A07959 /* StreamPeers.swift */; };
 		AD5A8C534C4A28B340F84D48 /* AceStreamPlaylist.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A86A22D03052826FE34C3 /* AceStreamPlaylist.swift */; };
 		AD5A8C93E5AA9CAF89B785D4 /* DockerImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A8EAD6357A8D9E3D66A96 /* DockerImage.swift */; };
 		AD5A8D213856C326D6A81B2A /* PartialMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A889CB9C2FB4EB0E654B2 /* PartialMenu.swift */; };
@@ -71,7 +69,6 @@
 		4DE97F2D26A45F6B00432554 /* player.html */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.html; path = player.html; sourceTree = SOURCE_ROOT; };
 		4DE97F2F26A4652900432554 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = SOURCE_ROOT; };
 		AD5A800E3EAF8AB65F34487F /* Pipe.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Pipe.swift; sourceTree = "<group>"; };
-		AD5A80670EFB8FEC13A07959 /* StreamPeers.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = StreamPeers.swift; sourceTree = "<group>"; };
 		AD5A806B5F7355F010954D07 /* AppError.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppError.swift; sourceTree = "<group>"; };
 		AD5A8225D690C3597305286E /* .swiftlint.yml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.yaml; path = .swiftlint.yml; sourceTree = "<group>"; };
 		AD5A8477B4DB7C74F2732511 /* ExtractStream.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExtractStream.swift; sourceTree = "<group>"; };
@@ -84,7 +81,6 @@
 		AD5A889CB9C2FB4EB0E654B2 /* PartialMenu.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PartialMenu.swift; sourceTree = "<group>"; };
 		AD5A8936895AD49047CC3118 /* Service.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Service.swift; sourceTree = "<group>"; };
 		AD5A8973E26FCFFC3435160B /* AppConstants.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AppConstants.swift; sourceTree = "<group>"; };
-		AD5A8985772955383DE6F9FD /* PlaylistServer.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PlaylistServer.swift; sourceTree = "<group>"; };
 		AD5A89B00E3E4D0ED1B81DED /* acestream.conf */ = {isa = PBXFileReference; lastKnownFileType = file.conf; path = acestream.conf; sourceTree = SOURCE_ROOT; };
 		AD5A89D17F956D6A6D5B8D41 /* LoadingIndicator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LoadingIndicator.swift; sourceTree = "<group>"; };
 		AD5A8C0CAECE34378C913A92 /* AceStreamEngine.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AceStreamEngine.swift; sourceTree = "<group>"; };
@@ -194,9 +190,7 @@
 				AD5A86A22D03052826FE34C3 /* AceStreamPlaylist.swift */,
 				AD5A8F85E66D4A2038E37C4C /* DockerEngine.swift */,
 				AD5A8EAD6357A8D9E3D66A96 /* DockerImage.swift */,
-				AD5A8985772955383DE6F9FD /* PlaylistServer.swift */,
 				AD5A8936895AD49047CC3118 /* Service.swift */,
-				AD5A80670EFB8FEC13A07959 /* StreamPeers.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -302,13 +296,11 @@
 				AD5A8710E6D64CC1A15C834A /* DockerEngine.swift in Sources */,
 				AD5A8C93E5AA9CAF89B785D4 /* DockerImage.swift in Sources */,
 				AD5A8997FD737B11E1331545 /* AceStreamEngine.swift in Sources */,
-				AD5A8BAC68DF8FA7D78C1FAC /* StreamPeers.swift in Sources */,
 				4D867EEB2761340800EC726E /* main.swift in Sources */,
 				AD5A8C534C4A28B340F84D48 /* AceStreamPlaylist.swift in Sources */,
 				AD5A84F962215738740BB907 /* Process.swift in Sources */,
 				AD5A8AA375A29B3B6B7C4B7F /* Service.swift in Sources */,
 				AD5A8DFCB5206824C3DB82D1 /* Pipe.swift in Sources */,
-				AD5A80E628235858EAB10D6C /* PlaylistServer.swift in Sources */,
 				AD5A851516FD7B37B6A5216D /* AppConfig.swift in Sources */,
 				AD5A8E98E744D7649436ECEE /* NSWorkspace.swift in Sources */,
 				AD5A8D213856C326D6A81B2A /* PartialMenu.swift in Sources */,
@@ -369,7 +361,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = macosx;
@@ -423,7 +415,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 10.13;
+				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;

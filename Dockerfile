@@ -1,36 +1,21 @@
-# syntax=docker/dockerfile:1
-FROM --platform=linux/amd64 ubuntu:focal
-
-ENV LC_ALL="C.UTF-8" \
-    LANG="C.UTF-8" \
-    DOWNLOAD_URL="https://download.acestream.media/linux/acestream_3.2.3_ubuntu_18.04_x86_64_py3.8.tar.gz" \
-    CHECKSUM="bf45376f1f28aaff7d9849ff991bf34a6b9a65542460a2344a8826126c33727d"
-
-# Install system packages.
-RUN --mount=type=cache,target=/var/cache/apt,sharing=locked\
-    --mount=type=cache,target=/var/lib/apt,sharing=locked\
-    --mount=type=tmpfs,target=/tmp\
-    set -ex;\
-    apt-get update;\
-    apt-get install -yq --no-install-recommends ca-certificates python3.8 libpython3.8 python3-pip wget;\
-    mkdir -p /opt/acestream;\
-    wget --no-verbose --output-document /opt/acestream/acestream.tgz $DOWNLOAD_URL;\
-    echo "$CHECKSUM /opt/acestream/acestream.tgz" | sha256sum --check;\
-    tar --extract --gzip --directory /opt/acestream --file /opt/acestream/acestream.tgz;\
-    rm /opt/acestream/acestream.tgz;\
-    python3 -m pip install -r /opt/acestream/requirements.txt;\
-    /opt/acestream/start-engine --version;
-
-# Overwrite disfunctional Ace Stream web player with a working videojs player,
-# Access at http://127.0.0.1:6878/webui/player/<acestream id>
-COPY player.html /opt/acestream/data/webui/html/player.html
+FROM golang:1.27-alpine AS builder
+COPY relay.go /src/relay.go
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /relay /src/relay.go
+FROM jopsis/acestream:v3.2.17-fix@sha256:506c4215115d8b0ac1e24f4c67c954f0dbf86e4b4ea508582e497d8c920e9933 AS engine
+FROM alpine:3.25.1
+RUN test "$(uname -m)" = aarch64 && mkdir -p /opt/acestream /acelink
+COPY --from=engine /system /system
+COPY --from=engine /acestream /acestream
+WORKDIR /acestream
+ENV ACESTREAM_HOME=/acestream ANDROID_ROOT=/system ANDROID_DATA=/data TEMP=/tmp \
+    PYTHONHOME=/acestream/python \
+    PYTHONPATH=/acestream/python/lib/stdlib:/acestream/python/lib/modules:/acestream/data:/acestream/modules.zip:/acestream/eggs-unpacked:/acestream/lib \
+    LD_LIBRARY_PATH=/system/lib64:/system/lib:/acestream/python/lib
+# Drop the vendor's verbose debugging defaults.
+RUN : > /acestream/acestream.conf
+COPY player.html data/webui/html/player.html
 COPY acestream.conf /opt/acestream/acestream.conf
-
-# Prep dir serving m3u8 files.
-RUN mkdir /acelink
-
-EXPOSE 6878
-EXPOSE 8621
-
-ENTRYPOINT ["/opt/acestream/start-engine", "@/opt/acestream/acestream.conf"]
-HEALTHCHECK CMD wget -q -t1 -O- 'http://127.0.0.1:6878/webui/api/service?method=get_version' | grep '"error": null'
+COPY --from=builder /relay /usr/local/bin/relay
+EXPOSE 6878 6888 8621
+ENTRYPOINT ["/usr/local/bin/relay"]
+HEALTHCHECK --interval=30s --start-period=15s --timeout=5s CMD wget -qO- 'http://127.0.0.1:6878/webui/api/service?method=get_version' | grep -Eq '"error":[[:space:]]*null'

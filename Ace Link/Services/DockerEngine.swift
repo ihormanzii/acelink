@@ -10,7 +10,7 @@ class DockerEngine: Service {
     }
 
     override func hasRunSuccesfully() -> Bool {
-        let process = Process.runCommand("docker", "ps")
+        let process = Process.runCommand("docker", "version", "--format", "{{.Server.Version}}")
         return process.terminationStatus == 0
     }
 }

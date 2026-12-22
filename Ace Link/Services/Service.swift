@@ -48,7 +48,9 @@ class Service {
 
     func callbackInMainThread(_ error: AppError? = nil) {
         DispatchQueue.main.async {
-            self.callback(error)
+            let done = self.callback
+            self.callback = { _ in }
+            done(error)
         }
     }
 }

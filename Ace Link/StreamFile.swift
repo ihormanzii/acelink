@@ -2,24 +2,10 @@ import Cocoa
 import Foundation
 import os
 
-private struct GetStreamInfoResponse: Decodable {
-    let response: StreamInfoResponse
-    let error: String?
-}
-
-private struct StreamInfoResponse: Decodable {
-    let statURLString: String
-    enum CodingKeys: String, CodingKey {
-        case statURLString = "stat_url"
-    }
-}
-
 struct StreamFile {
     var hash: String
     var type: AppConstants.StreamType
     var title: String = "Unknown stream"
-    var playlistURL = URL(string: "http://127.0.0.1:\(AppConstants.Docker.proxyPort)/acelink.m3u8")!
-
     var param: String {
         switch type {
         case AppConstants.StreamType.magnet:
@@ -49,32 +35,12 @@ struct StreamFile {
         }
     }
 
-    func waitForPeers(callback: @escaping (AppError?) -> Void) {
-        getStreamInfo { streamInfo in
-            let statURL = URL(string: streamInfo.response.statURLString)!
-            StreamPeers(statURL: statURL).task { result in
-                callback(result)
-            }
-        }
-    }
-
     func getURLForBundleType(_ bundle: Bundle) -> URL {
+        if param == "infohash" { return streamURL }
         if bundle.isBrowser {
             return AppConstants.Docker.baseURL.appendingPathComponent("/webui/player/\(hash)")
-        } else {
-            return playlistURL
         }
-    }
-
-    private func getStreamInfo(callback: @escaping (GetStreamInfoResponse) -> Void) {
-        os_log("Getting stream session urls…")
-        let urlSession = URLSession(configuration: .ephemeral)
-        let url = streamURL.appendingQuery("format", "json")
-        urlSession.jsonDataTask(with: url, decodable: GetStreamInfoResponse.self) { streamInfo in
-            if let streamInfo = streamInfo {
-                callback(streamInfo)
-                return
-            }
-        }.resume()
+        return URL(string: "http://127.0.0.1:\(AppConstants.Docker.proxyPort)/live")!
+            .appendingQuery("id", hash)
     }
 }

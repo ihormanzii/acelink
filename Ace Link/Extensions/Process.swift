@@ -32,9 +32,8 @@ extension Process {
         process.arguments = arguments
         process.environment = [
             // Modify PATH to include dirs containing local binaries.
-            "PATH": ProcessInfo.processInfo.environment["PATH"]! + ":/usr/local/bin:/opt/local/bin",
-            // Don't attempt to download/run arm64 packages because they're not supported.
-            "DOCKER_DEFAULT_PLATFORM": "linux/amd64",
+            "PATH": ProcessInfo.processInfo.environment["PATH"]! + ":/usr/local/bin:/opt/homebrew/bin:/opt/local/bin",
+            "DOCKER_DEFAULT_PLATFORM": "linux/arm64",
         ]
 
         // Docker-for-Mac allows both /Users/<user>/.docker/run/docker.sock (new)
@@ -43,7 +42,7 @@ extension Process {
             process.environment?["DOCKER_HOST"] = "unix://" + userDockerSocket
         }
 
-        os_log("Running command: %{public}@", arguments.joined(separator: " ").scrubHashes())
+        os_log("Running command: %{public}@", arguments.first ?? "unknown")
 
         let outputPipe = Pipe(), errorPipe = Pipe()
 
