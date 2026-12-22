@@ -16,13 +16,13 @@ enum DockerImage {
 
     @MainActor
     private static func build(onBuild: () -> Void) async throws {
-        guard let context = Bundle.main.resourceURL?.appendingPathComponent("Docker"),
-              FileManager.default.fileExists(atPath: context.appendingPathComponent("Dockerfile").path) else {
+        guard let context = Bundle.main.resourceURL?.appending(path: "Docker", directoryHint: .isDirectory),
+              (try? context.appending(path: "Dockerfile").checkResourceIsReachable()) == true else {
             throw AppError("Docker build files are missing. Reinstall Ace Link.")
         }
         onBuild()
         let result = await Process.runAsync("docker", "build", "--platform", "linux/arm64", "--load",
-                                            "--progress=plain", "--tag", AppConstants.Docker.image, context.path)
+                                            "--progress=plain", "--tag", AppConstants.Docker.image, context.path(percentEncoded: false))
         guard result.terminationStatus == 0, await isAvailable() else {
             throw AppError("Docker could not build the ARM64 image. Check your connection and disk space, then reopen the stream.\n\n\(result.standardOutContents.suffix(500))")
         }

@@ -1,5 +1,5 @@
-import Cocoa
-import os
+import AppKit
+import OSLog
 
 final class HistoryMenu: PartialMenu {
     private let menuItem = NSMenuItem(title: "History", action: nil, keyEquivalent: "")
@@ -23,7 +23,7 @@ final class HistoryMenu: PartialMenu {
                 .sorted { $0.1 > $1.1 }
                 .map { $0.0 }
         } catch {
-            os_log("Unable to read stream history: %@", error.localizedDescription)
+            Logger().error("Unable to read stream history: \(error.localizedDescription)")
             return []
         }
     }
@@ -75,7 +75,7 @@ final class HistoryMenu: PartialMenu {
                 }
             }
         } catch {
-            os_log("Could not open history file: %@", error.localizedDescription)
+            Logger().error("Could not open history file: \(error.localizedDescription)")
         }
     }
 }

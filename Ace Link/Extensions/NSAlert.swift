@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 
 extension NSAlert {
     static func error(_ error: String) {

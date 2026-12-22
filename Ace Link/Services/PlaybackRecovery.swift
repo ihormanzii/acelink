@@ -81,7 +81,7 @@ final class PlaybackRecovery {
         }
         path.start(queue: .main)
         polling = Task { [weak self] in
-            let url = AppConstants.Docker.proxyURL.appendingPathComponent("clients")
+            let url = AppConstants.Docker.proxyURL.appending(path: "clients")
             while !Task.isCancelled {
                 let status = await engineResponse(url, timeout: 2)?.status
                 guard let self, !Task.isCancelled else { return }

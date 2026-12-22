@@ -1,7 +1,7 @@
-import Cocoa
+import AppKit
 
 @MainActor
-class LoadingIndicator {
+final class LoadingIndicator {
     private var currentFrame = 1
     private var scheduledTimer: Timer?
     public var statusItemButton: NSButton?

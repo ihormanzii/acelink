@@ -62,7 +62,7 @@ final class SettingsWindow {
             panel.center()
             window = panel
         }
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
     }
 }

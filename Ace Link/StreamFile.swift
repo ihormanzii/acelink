@@ -1,5 +1,5 @@
-import Cocoa
-import os
+import Foundation
+import OSLog
 
 struct StreamFile {
     let hash: String
@@ -11,7 +11,7 @@ struct StreamFile {
 
     var streamURL: URL {
         AppConstants.Docker.baseURL
-            .appendingPathComponent("/ace/getstream")
+            .appending(path: "ace/getstream")
             .appending(queryItems: [URLQueryItem(name: param, value: hash)])
     }
 
@@ -20,20 +20,20 @@ struct StreamFile {
         let name = (title ?? "Ace Link").components(separatedBy: separators).joined(separator: "-")
         let label = "\(name.prefix(90)) [\(hash.prefix(7))]"
         let m3uData = "#EXTM3U\n#EXTINF:0, Ace Link - \(label)\n\(streamURL.absoluteString)"
-        let file = AppConfig.streamsDir.appendingPathComponent("\(label).m3u8")
+        let file = AppConfig.streamsDir.appending(component: "\(label).m3u8", directoryHint: .notDirectory)
         do {
             try m3uData.write(to: file, atomically: true, encoding: .utf8)
         } catch {
-            os_log("Writing data file failed.")
+            Logger().error("Could not write stream history: \(error.localizedDescription)")
         }
     }
 
-    func getURLForBundleType(_ bundle: Bundle) -> URL {
+    func playbackURL(for bundle: Bundle) -> URL {
         if type == .magnet { return streamURL }
         if bundle.isBrowser {
-            return AppConstants.Docker.baseURL.appendingPathComponent("/webui/player/\(hash)")
+            return AppConstants.Docker.baseURL.appending(path: "webui/player/\(hash)")
         }
-        return AppConstants.Docker.proxyURL.appendingPathComponent("live")
+        return AppConstants.Docker.proxyURL.appending(path: "live")
             .appending(queryItems: [URLQueryItem(name: "id", value: hash)])
     }
 }

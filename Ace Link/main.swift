@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 
 let appDelegate = AppDelegate()
 

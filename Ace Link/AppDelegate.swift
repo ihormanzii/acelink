@@ -1,8 +1,8 @@
-import Cocoa
-import os
+import AppKit
+import OSLog
 
 @MainActor
-class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private lazy var mainMenu = MainMenu(title: "Ace Link")
     private let loading = LoadingIndicator()
@@ -107,7 +107,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             NSAlert.error("Choose a player in the Ace Link menu.")
             return
         }
-        let url = stream.getURLForBundleType(bundle)
+        let url = stream.playbackURL(for: bundle)
         playerID = bundle.bundleIdentifier
         if url.port == AppConstants.Docker.proxyPort {
             let recovery = PlaybackRecovery()
@@ -144,7 +144,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func stopAceStreamServer(terminating: Bool = false) {
         resetMonitor()
         pending = nil
-        os_log("Stopping AceStream server…")
+        Logger().debug("Stopping AceStream server…")
         if let id = engine?.containerID {
             if terminating {
                 _ = Process.runCommand("docker", "kill", id)

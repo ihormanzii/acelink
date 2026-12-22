@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 import UniformTypeIdentifiers
 
 final class SelectPlayerMenu: PartialMenu {

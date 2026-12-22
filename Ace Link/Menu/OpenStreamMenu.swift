@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 
 final class OpenStreamMenu: PartialMenu {
     private let openStreamItem = NSMenuItem(
@@ -26,7 +26,7 @@ final class OpenStreamMenu: PartialMenu {
     override func update(canPlay: Bool) {
         openStreamItem.isEnabled = canPlay && streamFromClipboard != nil
         if let playerBundle = AppConfig.playerBundle {
-            openStreamItem.image = NSWorkspace.shared.icon(forFile: playerBundle.bundleURL.path)
+            openStreamItem.image = NSWorkspace.shared.icon(forFile: playerBundle.bundleURL.path(percentEncoded: false))
             openStreamItem.image?.size = NSSize(width: 24.0, height: 24.0)
         }
     }

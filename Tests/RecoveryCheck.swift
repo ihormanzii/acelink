@@ -9,6 +9,8 @@ struct RecoveryCheck {
         precondition(ExtractStream.from(unverifiedData: hash)?.hash == hash)
         let magnet = ExtractStream.from(unverifiedData: "magnet:?dn=name&xt=urn%3Abtih%3A\(hash)")
         precondition(magnet?.hash == hash && magnet?.type == .magnet)
+        precondition(live?.streamURL.absoluteString == "http://127.0.0.1:6878/ace/getstream?id=\(hash)")
+        precondition(magnet?.streamURL.absoluteString == "http://127.0.0.1:6878/ace/getstream?infohash=\(hash)")
         for stream in [live!, magnet!] {
             let saved = ExtractStream.from(historyURL: stream.streamURL)
             precondition(saved?.hash == hash && saved?.type == stream.type)

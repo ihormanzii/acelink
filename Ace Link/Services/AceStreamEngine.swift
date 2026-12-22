@@ -19,7 +19,7 @@ struct AceStreamEngine {
         guard result.terminationStatus == 0, !id.isEmpty else {
             throw AppError("Cannot start ARM64 engine. Check ports \(docker.enginePort) and \(docker.proxyPort).")
         }
-        let url = docker.baseURL.appendingPathComponent("webui/app/\(token)/server")
+        let url = docker.baseURL.appending(path: "webui/app/\(token)/server")
         do {
             let accessToken: String = try await waitFor(timeout: .seconds(30), interval: .milliseconds(100), error: "Ace Stream did not become ready.") {
                 guard let data = await engineData(url) else { return nil }
@@ -34,7 +34,7 @@ struct AceStreamEngine {
     }
 
     func isRunning() async -> Bool {
-        let url = AppConstants.Docker.baseURL.appendingPathComponent("webui/api/service")
+        let url = AppConstants.Docker.baseURL.appending(path: "webui/api/service")
             .appending(queryItems: [URLQueryItem(name: "method", value: "get_version")])
         return await engineData(url, timeout: 1) != nil
     }

@@ -14,6 +14,9 @@ test "$(docker inspect -f '{{.State.Health.Status}}' "$id")" = healthy
 test "$(docker exec "$id" od -An -tx1 -j18 -N2 /acestream/python/bin/python | tr -d ' ')" = b700
 curl -fsS "$base/webui/api/service?method=get_version" | grep -F '3.2.17'
 curl -fsS "$base/webui/app/probe/server" | grep -E '"access_token": "[^"]{64}"' >/dev/null
-curl -fsS "$base/webui/player/0123456789012345678901234567890123456789" | grep -F '/ace/manifest.m3u8?id=0123456789012345678901234567890123456789'
+page=$(curl -fsS "$base/webui/player/0123456789012345678901234567890123456789")
+for marker in '/ace/manifest.m3u8?id=0123456789012345678901234567890123456789' '/media/hlsjs-video.js' '<video-player>'; do
+    printf '%s\n' "$page" | grep -Fq "$marker"
+done
 test "$(curl -fsS -o /dev/null -w "%{http_code}" "http://$(docker port "$id" 6888/tcp)/clients")" = 204
 curl -fsS "http://$(docker port "$id" 6888/tcp)/stats" | grep -E '"memory_bytes":[1-9][0-9]*'

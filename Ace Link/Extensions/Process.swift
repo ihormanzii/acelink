@@ -6,10 +6,11 @@ struct CommandResult {
 }
 
 extension Process {
+    private static let home = URL.homeDirectory.path(percentEncoded: false)
     private static let searchPath = [
         ProcessInfo.processInfo.environment["PATH"] ?? "/usr/bin:/bin", "/usr/local/bin",
         "/opt/homebrew/bin", "/opt/local/bin", "/Applications/Docker.app/Contents/Resources/bin",
-        FileManager.default.homeDirectoryForCurrentUser.path + "/.docker/bin"
+        home + "/.docker/bin"
     ].joined(separator: ":")
 
     static var dockerInstalled: Bool {
@@ -32,7 +33,6 @@ extension Process {
 
     private static func execute(_ arguments: [String]) -> CommandResult {
         let process = Process()
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = searchPath
         env["HOME"] = home

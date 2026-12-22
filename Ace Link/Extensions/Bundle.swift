@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 
 extension Bundle {
     static func application(id: String) -> Bundle? {

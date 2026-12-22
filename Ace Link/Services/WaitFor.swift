@@ -1,5 +1,3 @@
-import Foundation
-
 func waitFor<Value>(timeout: Duration, interval: Duration, error: String,
                     check: () async -> Value?) async throws -> Value {
     let deadline = ContinuousClock.now + timeout

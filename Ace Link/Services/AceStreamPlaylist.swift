@@ -8,7 +8,7 @@ private struct PlaylistResponse: Decodable {
 
 extension AceStreamEngine {
     private func playlistURL(_ method: String) -> URL {
-        AppConstants.Docker.baseURL.appendingPathComponent("server/api")
+        AppConstants.Docker.baseURL.appending(path: "server/api")
             .appending(queryItems: [
                 URLQueryItem(name: "method", value: method),
                 URLQueryItem(name: "token", value: accessToken)

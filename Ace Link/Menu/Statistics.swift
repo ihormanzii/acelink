@@ -7,7 +7,7 @@ struct StreamStatistics: Decodable, Sendable {
     let memory_bytes: Int64?
 
     static func fetch() async -> Self? {
-        let url = AppConstants.Docker.proxyURL.appendingPathComponent("stats")
+        let url = AppConstants.Docker.proxyURL.appending(path: "stats")
         guard let data = await engineData(url, timeout: 2) else { return nil }
         return try? JSONDecoder().decode(Self.self, from: data)
     }

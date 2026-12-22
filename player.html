@@ -2,44 +2,41 @@
 <html>
 <head>
     <meta charset="utf-8">
+    <meta name="referrer" content="no-referrer">
     <title>Ace Link</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/video.js@8.24.1/dist/video-js.min.css" integrity="sha512-uki7RYRF8BrCB9BB7r6BvPTb/HzpCFwSwRoTvdq0pMh0M7CbIMNPrDzZdIbqrx27JkGw2/h8va1X6QAZSKTRvg==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-    <script src="https://cdn.jsdelivr.net/npm/video.js@8.24.1/dist/video.min.js" integrity="sha512-sRxq4fhpy/EbkRIr8G96Fi2Do/qScfr9XlG5NbtBl3Gsgh+x/oWTw/nWgW03SuD7w2TZGVrQHpScJeNPVrAQzQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/cdn@10.10.0/video.js" integrity="sha512-BsxwThTa0Tppot3yPhsZ7UBi59JNIly3q7lJJX2yVzB+SGtoRVIeFQQQB0HdLzzubSzYAaXE9dEOyiVzSYjsvw==" crossorigin="anonymous"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/npm/@videojs/cdn@10.10.0/media/hlsjs-video.js" integrity="sha512-o1McYHEkvP+dTdSg0NocxFO1ixtou08TlmIwHwoqqjSf+WKlBHIYHX1qiEbbq8PEB5bCswUUYOuwvB39W4vBaA==" crossorigin="anonymous"></script>
     <style>
-        body, html, video, .video-js {
+        html, body, video-player, video-skin, hlsjs-video {
             margin: 0;
-            padding: 0;
-            width: 100vw;
-            height: 100vh;
-        }
-
-        .video-js .vjs-big-play-button {
-            top: 45%;
-            left: 50%;
-            transform: translate(-50%, -50%);
+            width: 100%;
+            height: 100%;
+            background: black;
         }
     </style>
 </head>
 <body>
-<video class="video-js vjs-default-skin" controls width="100%" height="100%"></video>
-<script>
-    document.title = `${document.title} [${"{player_id}".slice(0, 7)}]`;
-    const player = videojs(document.querySelector('video'));
+<video-player>
+    <video-skin>
+        <hlsjs-video autoplay playsinline></hlsjs-video>
+    </video-skin>
+</video-player>
+<script type="module">
+    document.title += ' [' + '{player_id}'.slice(0, 7) + ']';
+    const player = document.querySelector('hlsjs-video');
+    const source = '/ace/manifest.m3u8?id={player_id}';
     let attempts = 0, timer, stable;
-    const source = {src: '/ace/manifest.m3u8?id={player_id}', type: 'application/x-mpegURL'};
     function connect() {
-        clearTimeout(timer);
         timer = null;
-        player.src(source);
-        player.play()?.catch(() => {});
+        player.src = source;
     }
-    function retry() {
+    player.addEventListener('error', () => {
         if (timer || attempts >= 6) return;
         clearTimeout(stable);
+        player.removeAttribute("src");
         timer = setTimeout(connect, 1000 * Math.min(8, 2 ** attempts++));
-    }
-    player.on('error', retry);
-    player.on('playing', () => {
+    });
+    player.addEventListener('playing', () => {
         clearTimeout(timer);
         timer = null;
         clearTimeout(stable);

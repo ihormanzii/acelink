@@ -2,11 +2,14 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-## What changed in 3.4.4
+## What changed in 3.4.5
 
-- The Docker download prompt and its separator now hide together. Settings and playback share the same defaults and player lookup. Existing preferences are preserved.
+- The browser player uses Video.js 10.10.0 with its HLS adapter and retains automatic retries.
+- Updated Swift imports, URL handling and logging. The installer uses the async macOS API to register Ace Link. macOS 15 remains supported.
 
 ## Earlier changes in 3.4
+
+- The Docker download prompt and its separator now hide together. Settings and playback share the same defaults and player lookup. Existing preferences are preserved.
 
 - Menu updates check for the Docker executable without starting a subprocess. Old images are checked once per app session.
 - The manual live buffer setting now reaches the engine. Build diagnostics retain only the last 8 KiB. A cancelled playback request no longer leaves a newly started engine idle.
@@ -40,7 +43,7 @@ The app starts the server container only when requested. If you delete the local
 
 ### Update
 
-Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.4.4` locally if it is missing. The latest previous ARM64 version stays available for rollback. The app starts the container when you open a stream.
+Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.4.5` locally if it is missing. The latest previous ARM64 version stays available for rollback. The app starts the container when you open a stream.
 
 ### Troubleshooting
 
@@ -109,7 +112,7 @@ The smoke test starts a temporary container on random loopback ports and checks 
 
 ## Components and limitations
 
-The Dockerfile pins Go 1.27.5, Alpine 3.25.1 and a digest-pinned [jopsis/acestream](https://github.com/jopsis/docker-acestream-aceserve) v3.2.17-fix image for the Android ARM64 engine and libraries. The engine includes legacy Python 3.8.1. Replacing it requires a compatible engine build. The browser player loads Video.js 8.24.1 from jsDelivr with integrity checks.
+The Dockerfile pins Go 1.27.5, Alpine 3.25.1 and a digest-pinned [jopsis/acestream](https://github.com/jopsis/docker-acestream-aceserve) v3.2.17-fix image for the Android ARM64 engine and libraries. The engine includes legacy Python 3.8.1. Replacing it requires a compatible engine build. The browser player loads [Video.js 10.10.0](https://www.npmjs.com/package/@videojs/cdn/v/10.10.0) from jsDelivr with integrity checks on both entry modules.
 
 The engine can log attestation failures and a missing WebRTC library (`libwilhelm.so`). Live playback and reconnection were tested with VLC. WebRTC support is unverified.
 

@@ -1,4 +1,4 @@
-import Cocoa
+import AppKit
 
 final class InstallDockerMenu: PartialMenu {
     private let downloadURL = URL(string: "https://www.docker.com/products/docker-desktop/")!
