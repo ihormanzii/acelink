@@ -4,44 +4,58 @@ Ace Link opens `acestream://` and magnet links in a macOS media player such as V
 
 ## Install on a Mac
 
-[**Download Ace Link for Apple Silicon (.dmg)**](https://github.com/ihormanzii/acelink/releases/latest/download/Ace-Link-arm64.dmg) · [All releases and checksums](https://github.com/ihormanzii/acelink/releases)
+This fork is distributed as source code. **`make install` builds the app and Docker image locally** and installs Ace Link in `/Applications`. The Homebrew cask installs the original upstream app.
 
-1. Install [Docker Desktop for Apple Silicon](https://www.docker.com/products/docker-desktop/) and a media player such as VLC. Start Docker Desktop.
-2. Quit any older copy of Ace Link. Open the DMG, drag **Ace Link** to **Applications**, then open the installed app.
-3. Select **Change media player…** in the menu bar and open an `acestream://` link. The first stream takes a little longer while Ace Link imports the bundled ARM64 image into Docker.
+### Requirements
 
-The DMG includes the engine. You can skip the separate Docker archive, Git and Xcode. The app requires macOS 12 or later and a macOS version supported by Docker Desktop. It is ad hoc signed and has no Apple notarization. macOS may block the initial launch. See [Apple's guide to opening apps](https://support.apple.com/en-us/102445).
+- An Apple Silicon Mac running macOS 12 or later. Check that your macOS version also supports the versions of Xcode and Docker Desktop you install.
+- [Full Xcode](https://apps.apple.com/app/xcode/id497799835). Open it once to complete setup. The standalone Command Line Tools lack the Xcode build system used by the app.
+- [Docker Desktop for Apple Silicon](https://www.docker.com/products/docker-desktop/). Start it and wait for the engine to be ready.
+- A media player such as [VLC](https://www.videolan.org/vlc/) or [IINA](https://iina.io/).
 
-The app reuses the engine across streams and fetches history titles in the background. The Go relay keeps the player connection open during short live stream interruptions.
+The first build needs internet access to fetch the repository, base images and engine. Docker builds the Go relay inside the container, so you can skip installing Go on your Mac.
 
-## Build from source (optional)
+### First installation
 
-You need an Apple Silicon Mac, macOS 12 or later, Xcode with its command line tools, Docker Desktop and a media player. Use a macOS version supported by your installed Xcode and Docker Desktop.
-
-Start Docker Desktop and quit any running copy of Ace Link. Run this once on a new Mac.
+Quit any running copy of Ace Link. The installer replaces an existing Ace Link app in `/Applications`. Open Terminal and run
 
 ```sh
 git clone https://github.com/ihormanzii/acelink.git && cd acelink && make install
 ```
 
-Already cloned the repository? Run **`make install`** from its directory. To update later, quit Ace Link and run `git pull --ff-only && make install`.
+If you already have a clone, run `make install` from the repository directory instead.
 
-The installer builds the ARM64 Docker image and macOS app, verifies the local signature, installs the app in `/Applications`, and launches it. If another app handles `acestream://`, macOS may ask you to confirm the switch. The installer leaves your magnet link preference unchanged. The app is locally signed without Apple notarization. The original Homebrew cask installs the upstream app.
+The installer verifies the local signature, launches the menu bar app and requests the `acestream://` URL scheme. Confirm the switch if macOS prompts you. Your default magnet link handler stays unchanged. The app is locally signed without Apple notarization.
+
+### Play a stream
 
 1. Select **Change media player…** in the Ace Link menu.
-2. Copy an Ace Stream link and select **Open stream**, or open an `acestream://` link directly.
-3. If another app opens the link, test this build explicitly with `open -a '/Applications/Ace Link.app' 'acestream://YOUR_CONTENT_ID'`.
+2. Open an `acestream://` link, or copy one and choose **Open stream from clipboard** in the menu.
 
-The app uses the versioned local image `ihormanzii/acelink-arm64:3.0.0` and starts a container named `acelink-arm64-v2`. Run `make docker` again after changing the image sources. Quit and reopen Ace Link to use the rebuilt image.
+The app starts the local container `acelink-arm64-v2` on demand. The image tag comes from [VERSION](VERSION). If Docker Desktop loses the local image, quit Ace Link, run `make docker` in the repository directory and reopen the app.
+
+### Update
+
+Quit Ace Link and start Docker Desktop. From the directory where you cloned this fork, run
+
+```sh
+git pull --ff-only && make install
+```
+
+### Troubleshooting
+
+- **Xcode build fails.** Run `xcodebuild -version`. If it reports that the active developer directory is a Command Line Tools instance, select the installed Xcode version in **Xcode → Settings → Locations → Command Line Tools**.
+- **Docker is unavailable.** Run `docker version` and check that it shows both client and server information.
+- **Another app opens your links.** Quit older copies of Ace Link and rerun `make install` to request the URL scheme again.
 
 ## Standalone server
 
-Quit the menu bar app to free ports 6878 and 6888. Download [the Docker archive](https://github.com/ihormanzii/acelink/releases/latest/download/acelink-arm64.tar.gz) and load it with `docker load -i acelink-arm64.tar.gz`. Skip this step if you already built the image with `make docker` or opened a stream with the matching app. Use the tag shown by Docker for your release.
+For server-only use, you need Git, Make and Docker with Linux ARM64 support. You can skip the macOS app build. From the repository directory, run `make docker` once if you have not already built the image. Quit the menu bar app to free ports 6878 and 6888, then start the server.
 
 ```sh
 docker run --platform linux/arm64 --pull=never --rm --init \
   -p 127.0.0.1:6878:6878 -p 127.0.0.1:6888:6888 \
-  ihormanzii/acelink-arm64:3.0.0
+  "ihormanzii/acelink-arm64:$(cat VERSION)"
 ```
 
 | Purpose | Local URL |
@@ -64,6 +78,8 @@ Keep both ports bound to localhost. For a custom configuration, add `-v "$PWD/ac
 
 ## Verification
 
+After building the image, run these checks from the repository directory.
+
 ```sh
 sh test-arm64.sh
 # Optional, with Go installed locally
@@ -71,12 +87,6 @@ go test relay.go relay_test.go
 ```
 
 The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests simulate an interrupted MPEG-TS stream and verify that finite files are never replayed.
-
-## Packaging and releases
-
-GitHub Actions tests the relay and engine on Linux ARM64, exports the image, and builds the DMG on macOS. A push to master or a manual run produces downloadable workflow artifacts. Pushing a tag matching `v<VERSION>` also publishes the DMG, standalone Docker archive and SHA-256 checksums to GitHub Releases. No registry login is required.
-
-For a local distribution build, run `make release` on Apple Silicon. Outputs go to `dist/`. Bump `VERSION` before publishing a changed engine so existing installations import the new tag.
 
 ## Components and limitations
 
