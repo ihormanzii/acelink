@@ -1,21 +1,27 @@
 import SwiftUI
 
 struct StreamStatistics: Decodable, Sendable {
-    let speed_down: Double?
-    let speed_up: Double?
+    let speedDown: Double?
+    let speedUp: Double?
     let peers: Int?
-    let memory_bytes: Int64?
+    let memoryBytes: Int64?
 
     static func fetch() async -> Self? {
         let url = AppConstants.Docker.proxyURL.appending(path: "stats")
         guard let data = await engineData(url, timeout: 2) else { return nil }
-        return try? JSONDecoder().decode(Self.self, from: data)
+        return decode(data)
+    }
+
+    static func decode(_ data: Data) -> Self? {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try? decoder.decode(Self.self, from: data)
     }
 }
 
 @MainActor
 @Observable final class StatisticsModel {
-    var snapshot: StreamStatistics?
+    private(set) var snapshot: StreamStatistics?
     private var polling: Task<Void, Never>?
 
     func start() {
@@ -47,10 +53,10 @@ struct StatisticsView: View {
     var body: some View {
         let stats = model.snapshot
         VStack(spacing: 5) {
-            metric("Download", "arrow.down.circle", rate(stats?.speed_down))
-            metric("Upload", "arrow.up.circle", rate(stats?.speed_up))
+            metric("Download", "arrow.down.circle", rate(stats?.speedDown))
+            metric("Upload", "arrow.up.circle", rate(stats?.speedUp))
             metric("Peers", "person.2", stats?.peers.map(String.init) ?? "—")
-            metric("Container memory", "memorychip", stats?.memory_bytes.map { "\($0 / 1_048_576) MiB" } ?? "—")
+            metric("Container memory", "memorychip", stats?.memoryBytes.map { "\($0 / 1_048_576) MiB" } ?? "—")
         }
         .padding(.horizontal, 14)
         .frame(width: 266, height: 96)

@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if url.port == AppConstants.Docker.proxyPort {
             let recovery = PlaybackRecovery()
             monitor = recovery
-            recovery.startMonitoring(idleTimeout: { AppConfig.idleSeconds }) { [weak self] action in
+            recovery.startMonitoring { [weak self] action in
                 guard let self else { return }
                 switch action {
                 case .reopen: self.openStream(stream)

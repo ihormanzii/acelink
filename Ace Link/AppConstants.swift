@@ -1,6 +1,6 @@
 import Foundation
 
-public enum AppConstants {
+enum AppConstants {
     static var version: String {
         if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, !version.isEmpty {
             return version

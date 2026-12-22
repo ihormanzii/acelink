@@ -60,22 +60,22 @@ final class PlaybackRecovery {
     private var observers: [NSObjectProtocol] = []
     private var initialPath = true
 
-    func startMonitoring(idleTimeout: @escaping @MainActor () -> Int, onAction: @escaping @MainActor (RecoveryState.Action) -> Void) {
+    func startMonitoring(onAction: @escaping @MainActor (RecoveryState.Action) -> Void) {
         let center = NSWorkspace.shared.notificationCenter
-        for name in [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification] {
-            let sleeping = name == NSWorkspace.willSleepNotification
-            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in
+        // Both callbacks are explicitly delivered on the main queue.
+        observers = [NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification].map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
                     guard let self else { return }
-                    self.state.sleepChanged(sleeping: sleeping, now: self.now)
+                    self.state.sleepChanged(sleeping: name == NSWorkspace.willSleepNotification, now: self.now)
                 }
-            })
+            }
         }
         path.pathUpdateHandler = { [weak self] path in
-            let online = path.status == .satisfied
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 guard let self else { return }
-                defer { initialPath = false }
+                let online = path.status == .satisfied
+                defer { self.initialPath = false }
                 if !self.initialPath || !online { self.state.pathChanged(online: online, now: self.now) }
             }
         }
@@ -85,7 +85,7 @@ final class PlaybackRecovery {
             while !Task.isCancelled {
                 let status = await engineResponse(url, timeout: 2)?.status
                 guard let self, !Task.isCancelled else { return }
-                let action = state.probe(status: status, now: now, idleSeconds: idleTimeout())
+                let action = state.probe(status: status, now: now, idleSeconds: AppConfig.idleSeconds)
                 if action != .wait {
                     onAction(action)
                     return
@@ -98,7 +98,7 @@ final class PlaybackRecovery {
     func cancel() {
         polling?.cancel()
         path.cancel()
-        for observer in observers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+        observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         observers.removeAll()
     }
 }

@@ -81,7 +81,7 @@ run "$version" reuse
 
 # Keep the newest older ARM64 tag, any version referenced by a container,
 # newer versions, other repositories, non-release tags and other architectures.
-for tag in 1.0.0 1.1.0 1.9.0 1.10.0 99.0.0 latest 1.0.0-test; do
+for tag in 1.0.0 1.1.0 1.9.0 1.10.0 99.0.0 latest 1.0.0-test 01.0.0 1..2 1.0.0.0; do
     echo "ihormanzii/acelink-arm64:$tag" >> "$FAKE_DOCKER/list"
     echo linux/arm64 > "$FAKE_DOCKER/$tag"
 done
@@ -111,7 +111,7 @@ test "$(plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info
 echo "PASS staged install and upgrade"
 
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library \
-    Tests/RecoveryCheck.swift 'Ace Link/'{AppConstants,AppConfig,ExtractStream,StreamFile}.swift \
+    Tests/RecoveryCheck.swift 'Ace Link/Menu/Statistics.swift' 'Ace Link/'{AppConstants,AppConfig,ExtractStream,StreamFile}.swift \
     'Ace Link/Extensions/Bundle.swift' 'Ace Link/Services/'{PlaybackRecovery,AceStreamEngine,DockerEngine,DockerImage,WaitFor}.swift \
     'Ace Link/Extensions/'{AppError,Process,Pipe}.swift -o "$root/recovery"
 "$root/recovery"

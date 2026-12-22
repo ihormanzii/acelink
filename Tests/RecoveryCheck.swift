@@ -21,6 +21,14 @@ struct RecoveryCheck {
         precondition(ExtractStream.from(historyURL: URL(string: "http://localhost/?id=bad")!) == nil)
         print("PASS stream links, clipboard and history")
 
+        let json = #"{"speed_down":25.5,"speed_up":4,"peers":3,"memory_bytes":12345678}"#
+        let stats = StreamStatistics.decode(Data(json.utf8))
+        precondition(stats?.speedDown == 25.5 && stats?.speedUp == 4)
+        precondition(stats?.peers == 3 && stats?.memoryBytes == 12345678)
+        let idle = StreamStatistics.decode(Data(#"{"memory_bytes":1024}"#.utf8))
+        precondition(idle?.memoryBytes == 1024 && idle?.speedDown == nil)
+        print("PASS live and idle stream statistics")
+
         var state = RecoveryState()
         func check(_ seconds: Int, _ status: Int?, _ expected: RecoveryState.Action = .wait) {
             let action = state.probe(status: status, now: .seconds(seconds), idleSeconds: 90)

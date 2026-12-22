@@ -37,10 +37,11 @@ enum DockerImage {
     private static func versionParts(_ tag: String) -> [Int]? {
         let parts = tag.split(separator: ".", omittingEmptySubsequences: false)
         guard parts.count == 3 else { return nil }
-        let numbers = parts.compactMap { Int($0) }
-        guard numbers.count == 3, numbers.allSatisfy({ $0 >= 0 }),
-              numbers.map(String.init).joined(separator: ".") == tag else { return nil }
-        return numbers
+        let numbers = parts.compactMap { part -> Int? in
+            guard part.wholeMatch(of: /0|[1-9][0-9]*/) != nil else { return nil }
+            return Int(part)
+        }
+        return numbers.count == 3 ? numbers : nil
     }
 
     private static func removeOldVersions() async {
@@ -49,15 +50,15 @@ enum DockerImage {
         let images = await Process.runAsync("docker", "image", "ls", "--format", "{{.Repository}}:{{.Tag}}", repo)
         guard images.terminationStatus == 0 else { return }
 
-        let older = images.standardOutContents.split(separator: "\n").compactMap { line -> [Int]? in
-            guard line.hasPrefix(repo + ":"), let parts = versionParts(String(line.dropFirst(repo.count + 1))),
+        let prefix = repo + ":"
+        let older = images.standardOutContents.split(separator: "\n").compactMap { line -> (image: String, version: [Int])? in
+            guard line.hasPrefix(prefix), let parts = versionParts(String(line.dropFirst(prefix.count))),
                   parts.lexicographicallyPrecedes(current) else { return nil }
-            return parts
-        }.sorted { $1.lexicographicallyPrecedes($0) }
+            return (String(line), parts)
+        }.sorted { $1.version.lexicographicallyPrecedes($0.version) }
 
         var keptRollback = false
-        for version in older {
-            let image = repo + ":" + version.map(String.init).joined(separator: ".")
+        for (image, _) in older {
             guard await isAvailable(image) else { continue }
             if !keptRollback {
                 keptRollback = true
