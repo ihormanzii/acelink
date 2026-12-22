@@ -3,13 +3,22 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Standard GitHub-hosted Mac
+        type: choice
+        options:
+          - macos-latest
+          - macos-15
+          - macos-15-intel
+        default: macos-latest
 
 permissions:
   contents: read
 
 jobs:
   dmg:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
