@@ -1,31 +1,36 @@
 import Cocoa
-import os
 
-public enum AppConfig: String {
-    case bundleIdentifier
+enum AppConfig {
+    static let playerKey = "bundleIdentifier"
+    static let bufferRange = 2...30
+    static let defaultStats = true
+    static let liveBuffer = "liveBufferSeconds"
+    static let idleTimeout = "idleTimeoutSeconds"
+    static let showStats = "showStreamStatistics"
+    static let defaultBuffer = 6
+    static let defaultIdle = 90
 
-    static var streamsDir: URL {
-        URL.applicationSupportDirectory.appending(path: "Ace Link/streams", directoryHint: .isDirectory)
+    static var buffer: Int {
+        let value = UserDefaults.standard.integer(forKey: liveBuffer)
+        return bufferRange.contains(value) ? value : defaultBuffer
     }
 
+    static var idleSeconds: Int {
+        UserDefaults.standard.object(forKey: idleTimeout) as? Int ?? defaultIdle
+    }
+
+    static var statsEnabled: Bool {
+        UserDefaults.standard.object(forKey: showStats) as? Bool ?? defaultStats
+    }
+
+    static let streamsDir = URL.applicationSupportDirectory.appending(path: "Ace Link/streams", directoryHint: .isDirectory)
+
     static var playerBundleIdentifier: String? {
-        get {
-            UserDefaults.standard.string(forKey: bundleIdentifier.rawValue)
-        }
-        set(value) {
-            UserDefaults.standard.set(value, forKey: bundleIdentifier.rawValue)
-        }
+        get { UserDefaults.standard.string(forKey: playerKey) }
+        set { UserDefaults.standard.set(newValue, forKey: playerKey) }
     }
 
     static var playerBundle: Bundle? {
-        guard let playerBundleIdentifier = playerBundleIdentifier else {
-            os_log("No player selected")
-            return nil
-        }
-        guard let bundle = NSWorkspace.shared.getBundle(bundleID: playerBundleIdentifier) else {
-            os_log("No such bundle %{public}@", playerBundleIdentifier)
-            return nil
-        }
-        return bundle
+        playerBundleIdentifier.flatMap(Bundle.application(id:))
     }
 }

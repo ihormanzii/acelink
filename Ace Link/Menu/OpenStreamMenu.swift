@@ -1,27 +1,19 @@
 import Cocoa
 
-class OpenStreamMenu: PartialMenu {
+final class OpenStreamMenu: PartialMenu {
     private let openStreamItem = NSMenuItem(
         title: "Open stream from clipboard",
         action: #selector(openStreamFromClipboard(_:)),
         keyEquivalent: "v"
     )
 
-    override var items: [NSMenuItem] {
-        [openStreamItem]
-    }
-
-    override init() {
-        super.init()
+    init() {
+        super.init(openStreamItem)
         openStreamItem.target = self
     }
 
     private var streamFromClipboard: StreamFile? {
-        let clipboard = NSPasteboard.general.string(forType: NSPasteboard.PasteboardType.string)
-        if let clipboard = clipboard {
-            return ExtractStream.from(unverifiedData: clipboard)
-        }
-        return nil
+        NSPasteboard.general.string(forType: .string).flatMap(ExtractStream.from(unverifiedData:))
     }
 
     @objc

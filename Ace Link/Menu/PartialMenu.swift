@@ -2,10 +2,10 @@ import Cocoa
 
 @MainActor
 class PartialMenu {
-    init() {}
+    let items: [NSMenuItem]
 
-    var items: [NSMenuItem] {
-        []
+    init(_ items: NSMenuItem...) {
+        self.items = items
     }
 
     func update(canPlay _: Bool) {}

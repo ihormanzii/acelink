@@ -43,7 +43,6 @@
 		AD5A8D213856C326D6A81B2A /* PartialMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A889CB9C2FB4EB0E654B2 /* PartialMenu.swift */; };
 		AD5A8DA72773BB04DEBAD5B0 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = AD5A8D7C4E2554CA007B8BCA /* LICENSE */; };
 		AD5A8DFCB5206824C3DB82D1 /* Pipe.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A800E3EAF8AB65F34487F /* Pipe.swift */; };
-		AD5A8E98E744D7649436ECEE /* NSWorkspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A86082656212940CC7820 /* NSWorkspace.swift */; };
 		AD5A8FA5870DBB004FDB0279 /* Bundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD5A8CEF5E264FB7E7B48639 /* Bundle.swift */; };
 /* End PBXBuildFile section */
 
@@ -72,7 +71,6 @@
 		AD5A8225D690C3597305286E /* .swiftlint.yml */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.yaml; path = .swiftlint.yml; sourceTree = "<group>"; };
 		AD5A8477B4DB7C74F2732511 /* ExtractStream.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ExtractStream.swift; sourceTree = "<group>"; };
 		AD5A858F957E477937BCFBBC /* Process.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Process.swift; sourceTree = "<group>"; };
-		AD5A86082656212940CC7820 /* NSWorkspace.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = NSWorkspace.swift; sourceTree = "<group>"; };
 		AD5A86A22D03052826FE34C3 /* AceStreamPlaylist.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = AceStreamPlaylist.swift; sourceTree = "<group>"; };
 		AD5A889CB9C2FB4EB0E654B2 /* PartialMenu.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = PartialMenu.swift; sourceTree = "<group>"; };
 		AD5A8936895AD49047CC3118 /* WaitFor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = WaitFor.swift; sourceTree = "<group>"; };
@@ -169,7 +167,6 @@
 				AD5A806B5F7355F010954D07 /* AppError.swift */,
 				AD5A8CEF5E264FB7E7B48639 /* Bundle.swift */,
 				AD5A8F6F082636C5D21A3C6E /* NSAlert.swift */,
-				AD5A86082656212940CC7820 /* NSWorkspace.swift */,
 				AD5A800E3EAF8AB65F34487F /* Pipe.swift */,
 				AD5A858F957E477937BCFBBC /* Process.swift */,
 			);
@@ -294,7 +291,6 @@
 				ED023C5D7134FEE461200001 /* PlaybackRecovery.swift in Sources */,
 				AD5A8DFCB5206824C3DB82D1 /* Pipe.swift in Sources */,
 				AD5A851516FD7B37B6A5216D /* AppConfig.swift in Sources */,
-				AD5A8E98E744D7649436ECEE /* NSWorkspace.swift in Sources */,
 				AD5A8D213856C326D6A81B2A /* PartialMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

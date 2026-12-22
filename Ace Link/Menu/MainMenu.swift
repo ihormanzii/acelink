@@ -61,7 +61,7 @@ final class MainMenu: NSObject, NSMenuDelegate {
     }
 
     func menuWillOpen(_ menu: NSMenu) {
-        if Preferences.statsEnabled { statistics.start() }
+        if AppConfig.statsEnabled { statistics.start() }
     }
 
     func menuDidClose(_ menu: NSMenu) {
@@ -69,7 +69,7 @@ final class MainMenu: NSObject, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        statisticsItem.isHidden = !Preferences.statsEnabled
+        statisticsItem.isHidden = !AppConfig.statsEnabled
         statisticsSeparator.isHidden = statisticsItem.isHidden
         let canPlay = Process.dockerInstalled
         for menu in partialMenus {

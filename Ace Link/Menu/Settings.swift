@@ -1,43 +1,22 @@
 import SwiftUI
 
-enum Preferences {
-    static let liveBuffer = "liveBufferSeconds"
-    static let idleTimeout = "idleTimeoutSeconds"
-    static let showStats = "showStreamStatistics"
-    static let defaultBuffer = 6
-    static let defaultIdle = 90
-
-    static var buffer: Int {
-        let value = UserDefaults.standard.integer(forKey: liveBuffer)
-        return (2...30).contains(value) ? value : defaultBuffer
-    }
-
-    static var idleSeconds: Int {
-        UserDefaults.standard.object(forKey: idleTimeout) as? Int ?? defaultIdle
-    }
-
-    static var statsEnabled: Bool {
-        UserDefaults.standard.object(forKey: showStats) as? Bool ?? true
-    }
-}
-
 struct SettingsView: View {
-    @AppStorage(Preferences.liveBuffer) private var buffer = Preferences.defaultBuffer
-    @AppStorage(Preferences.idleTimeout) private var idle = Preferences.defaultIdle
-    @AppStorage(Preferences.showStats) private var showStats = true
-    @AppStorage(AppConfig.bundleIdentifier.rawValue) private var playerID = ""
+    @AppStorage(AppConfig.liveBuffer) private var buffer = AppConfig.defaultBuffer
+    @AppStorage(AppConfig.idleTimeout) private var idle = AppConfig.defaultIdle
+    @AppStorage(AppConfig.showStats) private var showStats = AppConfig.defaultStats
+    @AppStorage(AppConfig.playerKey) private var playerID = ""
     let choosePlayer: () -> Void
 
     var body: some View {
         Form {
             Section {
                 LabeledContent {
-                    Text(NSWorkspace.shared.getBundle(bundleID: playerID)?.name ?? "None")
+                    Text(Bundle.application(id: playerID)?.name ?? "None")
                     Button("Choose…", action: choosePlayer)
                 } label: {
                     Label("Media player", systemImage: "play.rectangle")
                 }
-                Stepper(value: $buffer, in: 2...30) {
+                Stepper(value: $buffer, in: AppConfig.bufferRange) {
                     LabeledContent("Live buffer", value: "\(buffer) s")
                 }
             } header: { Text("Playback") } footer: {
@@ -56,9 +35,9 @@ struct SettingsView: View {
             }
             HStack {
                 Button("Restore Defaults") {
-                    buffer = Preferences.defaultBuffer
-                    idle = Preferences.defaultIdle
-                    showStats = true
+                    buffer = AppConfig.defaultBuffer
+                    idle = AppConfig.defaultIdle
+                    showStats = AppConfig.defaultStats
                 }
                 Spacer()
                 Text("Ace Link \(AppConstants.version)").foregroundStyle(.secondary)

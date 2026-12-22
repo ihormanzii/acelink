@@ -1,15 +1,11 @@
 import Cocoa
 import os
 
-class HistoryMenu: PartialMenu {
-    private var menuItem = NSMenuItem(title: "History", action: nil, keyEquivalent: "")
+final class HistoryMenu: PartialMenu {
+    private let menuItem = NSMenuItem(title: "History", action: nil, keyEquivalent: "")
 
-    override public var items: [NSMenuItem] {
-        [NSMenuItem.separator(), menuItem]
-    }
-
-    override func update(canPlay: Bool) {
-        setSubmenuItems(canPlay: canPlay)
+    init() {
+        super.init(.separator(), menuItem)
     }
 
     private func getHistory() -> [URL] {
@@ -32,7 +28,7 @@ class HistoryMenu: PartialMenu {
         }
     }
 
-    private func setSubmenuItems(canPlay: Bool) {
+    override func update(canPlay: Bool) {
         let files = getHistory()
         let menu = NSMenu()
         menuItem.submenu = menu
@@ -72,21 +68,14 @@ class HistoryMenu: PartialMenu {
             return
         }
         do {
-            let fileContents = try String(contentsOf: file, encoding: .utf8)
-            openAsStream(fileContents: fileContents)
-        } catch {
-            os_log("Could not open history file: %@", error.localizedDescription)
-        }
-    }
-
-    private func openAsStream(fileContents: String) {
-        let playlistLines = fileContents.components(separatedBy: CharacterSet.newlines)
-        for line in playlistLines where line.hasPrefix("http://") {
-            if let historyURL = URL(string: line) {
-                if let file = ExtractStream.from(historyURL: historyURL) {
-                    appDelegate.openStream(file)
+            let contents = try String(contentsOf: file, encoding: .utf8)
+            for line in contents.split(whereSeparator: \.isNewline) where line.hasPrefix("http://") {
+                if let url = URL(string: String(line)), let stream = ExtractStream.from(historyURL: url) {
+                    appDelegate.openStream(stream)
                 }
             }
+        } catch {
+            os_log("Could not open history file: %@", error.localizedDescription)
         }
     }
 }

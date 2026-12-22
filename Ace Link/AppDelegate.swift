@@ -80,7 +80,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 try await DockerEngine.ensureRunning()
                 try await DockerImage.ensureAvailable { self.setBuilding(true) }
                 guard pending != nil else { return }
-                let ready = try await AceStreamEngine.start(bufferSeconds: Preferences.buffer)
+                let ready = try await AceStreamEngine.start(bufferSeconds: AppConfig.buffer)
                 guard pending != nil else {
                     Task { _ = await Process.runAsync("docker", "kill", ready.containerID) }
                     return
@@ -112,7 +112,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         if url.port == AppConstants.Docker.proxyPort {
             let recovery = PlaybackRecovery()
             monitor = recovery
-            recovery.startMonitoring(idleTimeout: { Preferences.idleSeconds }) { [weak self] action in
+            recovery.startMonitoring(idleTimeout: { AppConfig.idleSeconds }) { [weak self] action in
                 guard let self else { return }
                 switch action {
                 case .reopen: self.openStream(stream)
