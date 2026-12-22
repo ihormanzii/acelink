@@ -1,6 +1,6 @@
 FROM golang:1.27-alpine AS builder
-COPY relay.go /src/relay.go
-RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /relay /src/relay.go
+COPY relay.go stats.go /src/
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /relay /src/relay.go /src/stats.go
 FROM jopsis/acestream:v3.2.17-fix@sha256:506c4215115d8b0ac1e24f4c67c954f0dbf86e4b4ea508582e497d8c920e9933 AS engine
 FROM alpine:3.25.1
 RUN test "$(uname -m)" = aarch64 && mkdir -p /opt/acestream /acelink

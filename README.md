@@ -2,11 +2,11 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-## What changed in 3.0.1
+## What changed in 3.1.0
 
-- **macOS Sequoia 15.0 or later is required.** The player picker and history menu use current AppKit APIs.
-- Startup now uses Swift concurrency. If you open several links while Docker starts, Ace Link plays the last one.
-- The relay handles interrupted live streams separately from files and byte-range requests. History titles are requested after the engine accepts the playlist entry.
+- **Settings…** (⌘,) opens a SwiftUI window for player selection, live buffer, idle shutdown and menu statistics. The buffer can be set to 2–30 seconds. It applies the next time the engine starts.
+- The menu shows engine download and upload rates in kB/s, connected peers and container memory in MiB. It updates every two seconds while the menu is open. Rates and peers refer to the latest live session through the relay. A dash means unavailable. Direct playback and browser sessions bypass the relay.
+- The app uses Swift 6 language mode with complete concurrency checking in Debug and Release. Both builds were tested with Apple Swift 6.4.4 and Xcode 27.3.
 
 ## Install on a Mac
 
@@ -28,7 +28,7 @@ The app starts the server container only when requested. If you delete the local
 
 ### Update
 
-Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.0.1` locally if it is missing. The previous image stays available for rollback. The app starts the container when you open a stream.
+Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.1.0` locally if it is missing. The previous image stays available for rollback. The app starts the container when you open a stream.
 
 ### Troubleshooting
 
@@ -38,7 +38,7 @@ Quit Ace Link, download the latest successful build and replace the app in Appli
 
 ## Build from source (optional)
 
-Developers building the app locally need [full Xcode](https://apps.apple.com/app/xcode/id497799835). Open Xcode once to finish setup. Quit Ace Link before installing.
+Developers building the app locally need [full Xcode](https://apps.apple.com/app/xcode/id497799835) with Swift 6 and the macOS 15 SDK or later. Open Xcode once to finish setup. Quit Ace Link before installing.
 
 ```sh
 git clone https://github.com/ihormanzii/acelink.git && cd acelink && make install
@@ -62,6 +62,7 @@ docker run --platform linux/arm64 --pull=never --rm --init \
 | Direct engine playback | `http://127.0.0.1:6878/ace/getstream?id=<content-id>` |
 | Magnet playback | `http://127.0.0.1:6878/ace/getstream?infohash=<infohash>` |
 | Browser player | `http://127.0.0.1:6878/webui/player/<content-id>` |
+| Relay statistics | `http://127.0.0.1:6888/stats` |
 | Engine version | `http://127.0.0.1:6878/webui/api/service?method=get_version` |
 
 Keep both ports bound to localhost. For a custom configuration, add `-v "$PWD/acestream.conf:/opt/acestream/acestream.conf:ro"` before the image name. Keep `--bind-all` inside the container so Docker can forward requests.
@@ -70,22 +71,29 @@ Keep both ports bound to localhost. For a custom configuration, add `-v "$PWD/ac
 
 - The relay retries an interrupted live source or a read stalled for 12 seconds. Retry delays are 1, 2, 4, 8, 8 and 8 seconds. A sustained connection resets the retry counter. The container also restarts the engine after a crash.
 - Files with a known length and partial responses are passed through once. Magnet links go directly to the engine. The browser player uses its own Video.js retry logic.
-- For relay playback, the app polls every 15 seconds and stops the container after at least 90 seconds of confirmed inactivity. Quitting the player also stops the app-managed container. Standalone mode has no idle shutdown.
+- For relay playback, the app polls every 15 seconds and stops the container after 90 seconds of confirmed inactivity by default. Choose 30 seconds, 90 seconds, 5 minutes or Never in Settings. Quitting the player also stops the app-managed container. Standalone mode has no idle shutdown.
 - The default live buffer is 6 seconds. The configured 64 MiB live cache is not a total memory limit. Long sessions can consume more memory.
 - If Docker stops, the player disconnects, or retries run out, reopen the stream link.
 
 ## Verification
 
-After building the image, run these checks from the repository directory.
+Run the first-launch checks on macOS with Xcode. They use the real Swift Docker services with a simulated CLI, then test the installer in a temporary folder. The tests cover first build, reuse, version upgrades, architecture mismatch, failed builds and retry. They do not need Docker Desktop.
+
+```sh
+make app
+bash Tests/test-launch.sh
+```
+
+After building the Docker image, run these checks from the repository directory.
 
 ```sh
 sh test-arm64.sh
 # Optional, with Go installed locally
-go test -race relay.go relay_test.go
-go vet relay.go relay_test.go
+go test -race relay.go stats.go relay_test.go
+go vet relay.go stats.go relay_test.go
 ```
 
-The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests cover MPEG-TS recovery, finite files, HTTP byte ranges and the retry limit.
+The smoke test starts a temporary container on random loopback ports and checks engine health, AArch64 architecture, the access token, player page and idle relay. The Go tests cover MPEG-TS recovery, finite files, HTTP byte ranges, the retry limit, playback session tracking and statistics decoding.
 
 ## Components and limitations
 

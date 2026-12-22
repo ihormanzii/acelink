@@ -17,6 +17,8 @@ jobs:
           persist-credentials: false
       - name: Build and verify the app without the engine
         run: make release
+      - name: Test first launch and image upgrades without a Docker daemon
+        run: bash Tests/test-launch.sh
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: Ace-Link-macOS-arm64

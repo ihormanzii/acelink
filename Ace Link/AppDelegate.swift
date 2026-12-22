@@ -1,15 +1,17 @@
 import Cocoa
 import os
 
+@MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
+    private lazy var mainMenu = MainMenu(title: "Ace Link")
     private let loading = LoadingIndicator()
-    private var launchedBundle: Bundle?
+    private var playerID: String?
     private var engine: AceStreamEngine?
 
     func applicationDidFinishLaunching(_: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem?.menu = MainMenu(title: "Ace Link")
+        statusItem?.menu = mainMenu.menu
 
         if let statusItemButton = statusItem?.button {
             loading.statusItemButton = statusItemButton
@@ -25,9 +27,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didTerminateApplicationNotification,
             object: nil,
-            queue: OperationQueue.main,
-            using: detectLaunchedBundleTerminated
-        )
+            queue: .main
+        ) { [weak self] notification in
+            let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let id = app?.bundleIdentifier else { return }
+            Task { @MainActor in
+                guard self?.playerID == id else { return }
+                self?.stopAceStreamServer()
+            }
+        }
     }
 
     func application(_: NSApplication, open urls: [URL]) {
@@ -42,8 +50,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         stopAceStreamServer()
     }
 
-    private var monitor: Timer?
-    private var idleSince: TimeInterval?
+    private var monitor: Task<Void, Never>?
     private var pending: StreamFile?
     private var starting = false
 
@@ -58,7 +65,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard !starting else { return }
         starting = true
         loading.start()
-        Task { @MainActor in
+        Task {
             defer {
                 starting = false
                 loading.stop()
@@ -98,16 +105,20 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
         let url = stream.getURLForBundleType(bundle)
-        launchedBundle = bundle
+        playerID = bundle.bundleIdentifier
         if url.port == AppConstants.Docker.proxyPort {
-            monitor = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] timer in
-                self?.checkClients(timer)
+            monitor = Task { [weak self] in
+                if await Self.relayBecameIdle(), !Task.isCancelled {
+                    self?.stopAceStreamServer()
+                }
             }
         }
-        NSWorkspace.shared.open([url], withApplicationAt: bundle.bundleURL,
-                                configuration: NSWorkspace.OpenConfiguration()) { _, error in
-            if let error = error {
-                DispatchQueue.main.async { NSAlert.error(error.localizedDescription) }
+        Task {
+            do {
+                _ = try await NSWorkspace.shared.open([url], withApplicationAt: bundle.bundleURL,
+                                                      configuration: NSWorkspace.OpenConfiguration())
+            } catch {
+                NSAlert.error(error.localizedDescription)
             }
         }
         // History must never block the player.
@@ -118,41 +129,32 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func resetMonitor() {
-        monitor?.invalidate()
+        monitor?.cancel()
         monitor = nil
-        idleSince = nil
     }
 
-    private func checkClients(_ timer: Timer) {
+    // Each playback session owns its own idle interval. A failed probe resets it.
+    private static func relayBecameIdle() async -> Bool {
         let url = AppConstants.Docker.proxyURL.appendingPathComponent("clients")
-        URLSession.shared.dataTask(with: URLRequest(url: url, timeoutInterval: 3)) { _, response, _ in
-            DispatchQueue.main.async {
-                guard self.monitor === timer else { return }
-                guard (response as? HTTPURLResponse)?.statusCode == 204 else {
-                    self.idleSince = nil
-                    return
-                }
-                let now = ProcessInfo.processInfo.systemUptime
-                if let start = self.idleSince {
-                    if now - start >= 90 { self.stopAceStreamServer() }
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 3)
+        var idleSince: ContinuousClock.Instant?
+        while !Task.isCancelled {
+            do {
+                try await Task.sleep(for: .seconds(15))
+                let (_, response) = try await URLSession.shared.data(for: request)
+                let timeout = Preferences.idleSeconds
+                if timeout > 0, (response as? HTTPURLResponse)?.statusCode == 204 {
+                    let now = ContinuousClock.now
+                    if let idleSince, now - idleSince >= .seconds(timeout) { return true }
+                    idleSince = idleSince ?? now
                 } else {
-                    self.idleSince = now
+                    idleSince = nil
                 }
+            } catch {
+                idleSince = nil
             }
-        }.resume()
-    }
-
-    func detectLaunchedBundleTerminated(_ notification: Notification) {
-        guard let launchedBundle = launchedBundle else {
-            return
         }
-
-        if let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey],
-           let terminatedBundleIdentifier = (app as? NSRunningApplication)?.bundleIdentifier,
-           terminatedBundleIdentifier == launchedBundle.bundleIdentifier {
-            os_log("Bundle %{public}@ terminated by user.", terminatedBundleIdentifier)
-            stopAceStreamServer()
-        }
+        return false
     }
 
     func stopAceStreamServer() {
@@ -162,6 +164,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             _ = Process.runCommand("docker", "kill", id)
         }
         engine = nil
-        launchedBundle = nil
+        playerID = nil
     }
 }

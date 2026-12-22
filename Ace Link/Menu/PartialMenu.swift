@@ -1,7 +1,10 @@
 import Cocoa
 import Foundation
 
+@MainActor
 class PartialMenu {
+    init() {}
+
     var items: [NSMenuItem] {
         []
     }

@@ -12,7 +12,7 @@ plist="$app/Contents/Info.plist"
 test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$version"
 resources="$app/Contents/Resources"
 cmp LICENSE "$resources/LICENSE"
-for file in Dockerfile relay.go player.html acestream.conf .dockerignore; do
+for file in Dockerfile relay.go stats.go player.html acestream.conf .dockerignore; do
     cmp "$file" "$resources/Docker/$file"
 done
 test -z "$(find "$app" -type f \( -name '*.tar*' -o -name '*.apk' -o -name '*.so' -o -name '*.zip' \) -print)"

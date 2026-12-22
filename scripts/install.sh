@@ -28,4 +28,4 @@ echo "Installed $app"
 # Staged installs must not launch or register an application on the host.
 [ -z "$root" ] || exit 0
 open "$app"
-swift scripts/handler.swift "$app"
+swift -swift-version 6 -strict-concurrency=complete scripts/handler.swift "$app"

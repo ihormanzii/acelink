@@ -1,18 +1,19 @@
 import AppKit
 
-let workspace = NSWorkspace.shared
 let app = URL(fileURLWithPath: CommandLine.arguments[1], isDirectory: true)
 let probe = URL(string: "acestream://test")!
+
+@MainActor
 func isDefault() -> Bool {
-    workspace.urlForApplication(toOpen: probe)?.standardizedFileURL.path == app.standardizedFileURL.path
+    NSWorkspace.shared.urlForApplication(toOpen: probe)?.standardizedFileURL.path == app.standardizedFileURL.path
 }
 
 if !isDefault() {
-    workspace.setDefaultApplication(at: app, toOpenURLsWithScheme: "acestream") { error in
-        if let error = error {
-            print("Could not change the acestream handler: \(error.localizedDescription)")
+    let failure: String? = await withCheckedContinuation { result in
+        NSWorkspace.shared.setDefaultApplication(at: app, toOpenURLsWithScheme: "acestream") { error in
+            result.resume(returning: error?.localizedDescription)
         }
-        exit(isDefault() ? 0 : 1)
     }
-    RunLoop.main.run()
+    if let failure { print("Could not change the acestream handler: \(failure)") }
+    if !isDefault() { exit(1) }
 }

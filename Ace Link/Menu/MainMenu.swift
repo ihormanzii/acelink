@@ -1,12 +1,19 @@
 import Cocoa
-import os
+import SwiftUI
 
-class MainMenu: NSMenu {
-    let partialMenus: [PartialMenu] = [
+@MainActor
+final class MainMenu: NSObject, NSMenuDelegate {
+    let menu: NSMenu
+    private let settings = SettingsWindow()
+    private let player = SelectPlayerMenu()
+    private let statistics = StatisticsModel()
+    private let statisticsItem = NSMenuItem()
+    private let statisticsSeparator = NSMenuItem.separator()
+    private lazy var partialMenus: [PartialMenu] = [
         InstallDockerMenu(),
         OpenStreamMenu(),
         HistoryMenu(),
-        SelectPlayerMenu()
+        player
     ]
 
     let openHelpDialogItem = NSMenuItem(
@@ -21,29 +28,49 @@ class MainMenu: NSMenu {
         keyEquivalent: "q"
     )
 
-    required init(coder decoder: NSCoder) {
-        super.init(coder: decoder)
-    }
-
-    override init(title: String) {
-        super.init(title: title)
-
-        autoenablesItems = false
+    init(title: String) {
+        menu = NSMenu(title: title)
+        super.init()
+        menu.delegate = self
+        menu.autoenablesItems = false
         openHelpDialogItem.target = self
+
+        let statsView = NSHostingView(rootView: StatisticsView(model: statistics))
+        statsView.frame.size = statsView.fittingSize
+        statisticsItem.view = statsView
+        menu.addItem(statisticsItem)
+        menu.addItem(statisticsSeparator)
 
         for partialMenu in partialMenus {
             for item in partialMenu.items {
-                addItem(item)
+                menu.addItem(item)
             }
         }
 
-        addItem(openHelpDialogItem)
-        addItem(quitItem)
+        let preferences = NSMenuItem(title: "Settings…", action: #selector(showSettings), keyEquivalent: ",")
+        preferences.target = self
+        menu.addItem(preferences)
+        menu.addItem(openHelpDialogItem)
+        menu.addItem(quitItem)
 
-        update()
+        menuNeedsUpdate(menu)
     }
 
-    override func update() {
+    @objc private func showSettings() {
+        settings.show { [player] in player.selectPlayer(nil) }
+    }
+
+    func menuWillOpen(_ menu: NSMenu) {
+        if Preferences.statsEnabled { statistics.start() }
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        statistics.stop()
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        statisticsItem.isHidden = !Preferences.statsEnabled
+        statisticsSeparator.isHidden = statisticsItem.isHidden
         let canPlay = Process.runCommand("docker", "--version").terminationStatus == 0
         for menu in partialMenus {
             menu.update(canPlay: canPlay)

@@ -12,6 +12,8 @@
 		4D0CFED62427947900264B83 /* OpenStreamMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D0CFED52427947900264B83 /* OpenStreamMenu.swift */; };
 		4D0CFED82427B04000264B83 /* VERSION in Resources */ = {isa = PBXBuildFile; fileRef = 4D0CFED72427B04000264B83 /* VERSION */; };
 		4D264644210CE84800B0570A /* MainMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D264643210CE84800B0570A /* MainMenu.swift */; };
+		A11400000000000000000000 /* Statistics.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11300000000000000000000 /* Statistics.swift */; };
+		A10400000000000000000000 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10300000000000000000000 /* Settings.swift */; };
 		4D5478E0240158DF00A954E8 /* Dockerfile in Resources */ = {isa = PBXBuildFile; fileRef = 4D5478DF240158DE00A954E8 /* Dockerfile */; };
 		4D867EEB2761340800EC726E /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D867EEA2761340800EC726E /* main.swift */; };
 		4D9442722722EAA800D11C91 /* SelectPlayerMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D9442712722EAA800D11C91 /* SelectPlayerMenu.swift */; };
@@ -53,6 +55,8 @@
 		4D0CFED52427947900264B83 /* OpenStreamMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenStreamMenu.swift; sourceTree = "<group>"; };
 		4D0CFED72427B04000264B83 /* VERSION */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = VERSION; sourceTree = SOURCE_ROOT; };
 		4D264643210CE84800B0570A /* MainMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMenu.swift; sourceTree = "<group>"; };
+		A11300000000000000000000 /* Statistics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Statistics.swift; sourceTree = "<group>"; };
+		A10300000000000000000000 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		4D5478DF240158DE00A954E8 /* Dockerfile */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = Dockerfile; sourceTree = SOURCE_ROOT; };
 		4D867EEA2761340800EC726E /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		4D9442712722EAA800D11C91 /* SelectPlayerMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectPlayerMenu.swift; sourceTree = "<group>"; };
@@ -108,6 +112,8 @@
 				4DCF492826BFF70000A54904 /* HistoryMenu.swift */,
 				4D0CFED124278D8400264B83 /* InstallDockerMenu.swift */,
 				4D264643210CE84800B0570A /* MainMenu.swift */,
+				A11300000000000000000000 /* Statistics.swift */,
+				A10300000000000000000000 /* Settings.swift */,
 				4D0CFED52427947900264B83 /* OpenStreamMenu.swift */,
 				AD5A889CB9C2FB4EB0E654B2 /* PartialMenu.swift */,
 				4D9442712722EAA800D11C91 /* SelectPlayerMenu.swift */,
@@ -272,6 +278,8 @@
 				4D9442722722EAA800D11C91 /* SelectPlayerMenu.swift in Sources */,
 				4D94427627259F4E00D11C91 /* StreamFile.swift in Sources */,
 				4D264644210CE84800B0570A /* MainMenu.swift in Sources */,
+				A11400000000000000000000 /* Statistics.swift in Sources */,
+				A10400000000000000000000 /* Settings.swift in Sources */,
 				4D0CFED224278D8400264B83 /* InstallDockerMenu.swift in Sources */,
 				4DCF492926BFF70000A54904 /* HistoryMenu.swift in Sources */,
 				4D0CFED62427947900264B83 /* OpenStreamMenu.swift in Sources */,
@@ -433,7 +441,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = io.blaise.acelink;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				SWIFT_VERSION = 5.0;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -455,7 +464,8 @@
 				PRODUCT_BUNDLE_IDENTIFIER = io.blaise.acelink;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				SWIFT_VERSION = 5.0;
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};

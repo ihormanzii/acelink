@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -92,5 +93,30 @@ func TestRetryLimit(t *testing.T) {
 	forward(w, httptest.NewRequest("GET", "/", nil), source.URL, time.Second, time.Millisecond)
 	if calls.Load() != 7 || w.Code != 503 {
 		t.Fatalf("attempts=%d status=%d", calls.Load(), w.Code)
+	}
+}
+
+func TestSessionTracking(t *testing.T) {
+	url := "http://127.0.0.1:6878/ace/r/0123456789012345678901234567890123456789/01234567890123456789012345678901"
+	first := trackPlayback(httptest.NewRequest("GET", url, nil))
+	next := trackPlayback(httptest.NewRequest("GET", url, nil))
+	first()
+	if cur := activeSession.Load(); cur == nil || cur.path != "/ace/stat/0123456789012345678901234567890123456789/01234567890123456789012345678901" {
+		t.Fatal("a stale disconnect cleared the current session")
+	}
+	next()
+	if activeSession.Load() != nil {
+		t.Fatal("session survived disconnect")
+	}
+}
+
+func TestStats(t *testing.T) {
+	source := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"response":{"peers":5,"speed_down":123.5,"speed_up":0,"token":"private"}}`)
+	}))
+	defer source.Close()
+	stats := readStats(context.Background(), source.URL)
+	if stats.Peers == nil || *stats.Peers != 5 || stats.Download == nil || *stats.Download != 123.5 || stats.Upload == nil || *stats.Upload != 0 {
+		t.Fatal("incorrect statistics")
 	}
 }

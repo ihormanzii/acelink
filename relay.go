@@ -32,6 +32,10 @@ var client = &http.Client{
 var clients atomic.Int64
 
 func relay(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/stats" && r.Method == http.MethodGet {
+		serveStats(w, r)
+		return
+	}
 	if r.URL.Path == "/clients" && r.Method == "GET" {
 		w.Header().Set("Cache-Control", "no-store")
 		if clients.Load() == 0 {
@@ -119,6 +123,7 @@ func (s *liveStream) transfer(req *http.Request, idle time.Duration) (retry bool
 		io.CopyBuffer(s.writer, resp.Body, s.buf)
 		return false
 	}
+	defer trackPlayback(resp.Request)()
 	return s.copyLive(resp, idle, cancel)
 }
 

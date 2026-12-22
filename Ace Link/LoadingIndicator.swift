@@ -1,6 +1,7 @@
 import Cocoa
 import Foundation
 
+@MainActor
 class LoadingIndicator {
     private var currentFrame = 1
     private var scheduledTimer: Timer?
