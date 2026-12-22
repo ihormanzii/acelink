@@ -2,7 +2,9 @@
 
 Ace Link opens `acestream://` and magnet links in a macOS media player such as VLC or IINA. This fork of [blaise-io/acelink](https://github.com/blaise-io/acelink) runs the engine and live relay on **Linux ARM64** inside Docker Desktop. The menu bar app runs natively on Apple Silicon.
 
-## What changed in 3.1.0
+## What changed in 3.2.0
+
+- After waking from sleep, Ace Link checks the live relay and reopens a previously connected stream once if the player disconnected. A healthy connection stays open. Quitting the player or choosing another stream cancels recovery. Browser and magnet playback bypass this mechanism.
 
 - **Settings…** (⌘,) opens a SwiftUI window for player selection, live buffer, idle shutdown and menu statistics. The buffer can be set to 2–30 seconds. It applies the next time the engine starts.
 - The menu shows engine download and upload rates in kB/s, connected peers and container memory in MiB. It updates every two seconds while the menu is open. Rates and peers refer to the latest live session through the relay. A dash means unavailable. Direct playback and browser sessions bypass the relay.
@@ -28,7 +30,7 @@ The app starts the server container only when requested. If you delete the local
 
 ### Update
 
-Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.1.0` locally if it is missing. The previous image stays available for rollback. The app starts the container when you open a stream.
+Quit Ace Link, download the latest successful build and replace the app in Applications. On first launch, Ace Link builds `ihormanzii/acelink-arm64:3.2.0` locally if it is missing. The previous image stays available for rollback. The app starts the container when you open a stream.
 
 ### Troubleshooting
 
@@ -71,7 +73,7 @@ Keep both ports bound to localhost. For a custom configuration, add `-v "$PWD/ac
 
 - The relay retries an interrupted live source or a read stalled for 12 seconds. Retry delays are 1, 2, 4, 8, 8 and 8 seconds. A sustained connection resets the retry counter. The container also restarts the engine after a crash.
 - Files with a known length and partial responses are passed through once. Magnet links go directly to the engine. The browser player uses its own Video.js retry logic.
-- For relay playback, the app polls every 15 seconds and stops the container after 90 seconds of confirmed inactivity by default. Choose 30 seconds, 90 seconds, 5 minutes or Never in Settings. Quitting the player also stops the app-managed container. Standalone mode has no idle shutdown.
+- For relay playback, the app polls every 3 seconds and stops the container after 90 seconds of confirmed inactivity by default. Choose 30 seconds, 90 seconds, 5 minutes or Never in Settings. Quitting the player also stops the app-managed container. Standalone mode has no idle shutdown.
 - The default live buffer is 6 seconds. The configured 64 MiB live cache is not a total memory limit. Long sessions can consume more memory.
 - If Docker stops, the player disconnects, or retries run out, reopen the stream link.
 

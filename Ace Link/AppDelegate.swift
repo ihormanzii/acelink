@@ -50,7 +50,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         stopAceStreamServer()
     }
 
-    private var monitor: Task<Void, Never>?
+    private var monitor: PlaybackRecovery?
     private var pending: StreamFile?
     private var starting = false
 
@@ -107,9 +107,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let url = stream.getURLForBundleType(bundle)
         playerID = bundle.bundleIdentifier
         if url.port == AppConstants.Docker.proxyPort {
-            monitor = Task { [weak self] in
-                if await Self.relayBecameIdle(), !Task.isCancelled {
-                    self?.stopAceStreamServer()
+            let recovery = PlaybackRecovery()
+            monitor = recovery
+            recovery.startMonitoring(idleTimeout: { Preferences.idleSeconds }) { [weak self] action in
+                guard let self else { return }
+                switch action {
+                case .reopen: self.openStream(stream)
+                case .stop: self.stopAceStreamServer()
+                case .wait: break
                 }
             }
         }
@@ -133,32 +138,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         monitor = nil
     }
 
-    // Each playback session owns its own idle interval. A failed probe resets it.
-    private static func relayBecameIdle() async -> Bool {
-        let url = AppConstants.Docker.proxyURL.appendingPathComponent("clients")
-        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 3)
-        var idleSince: ContinuousClock.Instant?
-        while !Task.isCancelled {
-            do {
-                try await Task.sleep(for: .seconds(15))
-                let (_, response) = try await URLSession.shared.data(for: request)
-                let timeout = Preferences.idleSeconds
-                if timeout > 0, (response as? HTTPURLResponse)?.statusCode == 204 {
-                    let now = ContinuousClock.now
-                    if let idleSince, now - idleSince >= .seconds(timeout) { return true }
-                    idleSince = idleSince ?? now
-                } else {
-                    idleSince = nil
-                }
-            } catch {
-                idleSince = nil
-            }
-        }
-        return false
-    }
-
     func stopAceStreamServer() {
         resetMonitor()
+        pending = nil
         os_log("Stopping AceStream server…")
         if let id = engine?.containerID {
             _ = Process.runCommand("docker", "kill", id)

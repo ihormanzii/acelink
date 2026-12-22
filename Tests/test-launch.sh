@@ -73,3 +73,7 @@ codesign --verify --deep --strict "$installed"
 test ! -e "$installed/Contents/Resources/obsolete"
 test "$(plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info.plist")" = "$version"
 echo "PASS staged install and upgrade"
+
+swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library \
+    Tests/RecoveryCheck.swift 'Ace Link/AppConstants.swift' 'Ace Link/Services/PlaybackRecovery.swift' -o "$root/recovery"
+"$root/recovery"
