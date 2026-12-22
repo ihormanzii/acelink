@@ -1,5 +1,4 @@
 import AppKit
-import OSLog
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
@@ -72,21 +71,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 setBuilding(false)
             }
             do {
-                if let engine, await engine.isRunning() {
-                    play(engine)
-                    return
-                }
                 statusItem?.button?.toolTip = "Waiting for Docker Desktop…"
-                try await DockerEngine.ensureRunning()
-                try await DockerImage.ensureAvailable { self.setBuilding(true) }
+                let reusable = try await AceStreamEngine.prepare(reusing: engine) { self.setBuilding(true) }
                 guard pending != nil else { return }
-                let ready = try await AceStreamEngine.start(bufferSeconds: AppConfig.buffer)
-                guard pending != nil else {
-                    Task { _ = await Process.runAsync("docker", "kill", ready.containerID) }
+                guard let player = AppConfig.playerBundle else {
+                    throw AppError("Choose a player in the Ace Link menu.")
+                }
+                let ready: AceStreamEngine
+                if let reusable {
+                    ready = reusable
+                } else {
+                    ready = try await AceStreamEngine.start(bufferSeconds: AppConfig.buffer)
+                }
+                guard let stream = pending else {
+                    ready.stop()
                     return
                 }
+                pending = nil
                 engine = ready
-                play(ready)
+                play(stream, in: player, using: ready)
             } catch {
                 pending = nil
                 NSAlert.error(error.localizedDescription)
@@ -100,13 +103,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.button?.toolTip = building ? "Building the local ARM64 image…" : "Ace Link"
     }
 
-    private func play(_ engine: AceStreamEngine) {
-        guard let stream = pending else { return }
-        pending = nil
-        guard let bundle = AppConfig.playerBundle else {
-            NSAlert.error("Choose a player in the Ace Link menu.")
-            return
-        }
+    private func play(_ stream: StreamFile, in bundle: Bundle, using engine: AceStreamEngine) {
         let url = stream.playbackURL(for: bundle)
         playerID = bundle.bundleIdentifier
         if url.port == AppConstants.Docker.proxyPort {
@@ -141,17 +138,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         monitor = nil
     }
 
-    func stopAceStreamServer(terminating: Bool = false) {
+    private func stopAceStreamServer(terminating: Bool = false) {
         resetMonitor()
         pending = nil
-        Logger().debug("Stopping AceStream server…")
-        if let id = engine?.containerID {
-            if terminating {
-                _ = Process.runCommand("docker", "kill", id)
-            } else {
-                Task { _ = await Process.runAsync("docker", "kill", id) }
-            }
-        }
+        engine?.stop(terminating: terminating)
         engine = nil
         playerID = nil
     }

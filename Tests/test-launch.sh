@@ -54,7 +54,7 @@ cp -R "builds/DerivedData/Build/Products/Release/Ace Link.app/Contents/Resources
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library \
     Tests/LaunchCheck.swift 'Ace Link/AppConstants.swift' \
     'Ace Link/Extensions/'{AppError,Process,Pipe}.swift \
-    'Ace Link/Services/'{DockerEngine,DockerImage,WaitFor}.swift -o "$app/MacOS/Check"
+    'Ace Link/Services/'{DockerEngine,DockerImage,AceStreamEngine,WaitFor}.swift -o "$app/MacOS/Check"
 run() {
     export EXPECTED_VERSION="$1"
     plutil -create xml1 "$app/Info.plist"
@@ -112,7 +112,7 @@ echo "PASS staged install and upgrade"
 
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library \
     Tests/RecoveryCheck.swift 'Ace Link/'{AppConstants,AppConfig,ExtractStream,StreamFile}.swift \
-    'Ace Link/Extensions/Bundle.swift' 'Ace Link/Services/'{PlaybackRecovery,AceStreamEngine,WaitFor}.swift \
+    'Ace Link/Extensions/Bundle.swift' 'Ace Link/Services/'{PlaybackRecovery,AceStreamEngine,DockerEngine,DockerImage,WaitFor}.swift \
     'Ace Link/Extensions/'{AppError,Process,Pipe}.swift -o "$root/recovery"
 "$root/recovery"
 

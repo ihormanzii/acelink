@@ -9,8 +9,8 @@ struct LaunchCheck {
         var builds = 0
         do {
             precondition(Process.dockerInstalled)
-            try await DockerEngine.ensureRunning()
-            try await DockerImage.ensureAvailable { builds += 1 }
+            let engine = try await AceStreamEngine.prepare(reusing: nil) { builds += 1 }
+            precondition(engine == nil)
             precondition(CommandLine.arguments[2] != "failure")
             try await DockerImage.ensureAvailable { preconditionFailure("Unexpected rebuild") }
         } catch {

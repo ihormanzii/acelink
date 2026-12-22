@@ -1,8 +1,16 @@
 import Foundation
 
 struct AceStreamEngine {
-    let containerID: String
+    private let containerID: String
     let accessToken: String
+
+    @MainActor
+    static func prepare(reusing engine: Self?, onBuild: () -> Void) async throws -> Self? {
+        if let engine, await engine.isRunning() { return engine }
+        try await DockerEngine.ensureRunning()
+        try await DockerImage.ensureAvailable(onBuild: onBuild)
+        return nil
+    }
 
     static func start(bufferSeconds: Int) async throws -> Self {
         let docker = AppConstants.Docker.self
@@ -28,12 +36,25 @@ struct AceStreamEngine {
             }
             return Self(containerID: id, accessToken: accessToken)
         } catch {
-            _ = await Process.runAsync("docker", "kill", id)
+            await kill(id)
             throw error
         }
     }
 
-    func isRunning() async -> Bool {
+    private static func kill(_ id: String) async {
+        _ = await Process.runAsync("docker", "kill", id)
+    }
+
+    func stop(terminating: Bool = false) {
+        if terminating {
+            // macOS can exit before an asynchronous shutdown finishes.
+            _ = Process.runCommand("docker", "kill", containerID)
+        } else {
+            Task { await Self.kill(containerID) }
+        }
+    }
+
+    private func isRunning() async -> Bool {
         let url = AppConstants.Docker.baseURL.appending(path: "webui/api/service")
             .appending(queryItems: [URLQueryItem(name: "method", value: "get_version")])
         return await engineData(url, timeout: 1) != nil
