@@ -12,11 +12,6 @@ public enum AppConstants {
         return "0.0.0"
     }
 
-    enum Scheme: String, CaseIterable {
-        case magnet
-        case acestream
-    }
-
     enum StreamType {
         case acestream
         case magnet

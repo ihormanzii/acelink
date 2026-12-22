@@ -1,5 +1,4 @@
 import Cocoa
-import Foundation
 
 @MainActor
 class PartialMenu {

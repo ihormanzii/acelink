@@ -1,13 +1,10 @@
 import Cocoa
-import Foundation
 
 @MainActor
 class LoadingIndicator {
     private var currentFrame = 1
     private var scheduledTimer: Timer?
     public var statusItemButton: NSButton?
-
-    init() {}
 
     func start() {
         currentFrame = 1

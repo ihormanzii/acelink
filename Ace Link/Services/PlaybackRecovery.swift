@@ -1,4 +1,3 @@
-import Foundation
 import Network
 import AppKit
 
@@ -27,7 +26,7 @@ struct RecoveryState {
     }
 
     mutating func probe(status: Int?, now: Duration, idleSeconds: Int) -> Action {
-        if sleeping || (!online && recoveryStart != nil) { return .wait }
+        if sleeping || !online { return .wait }
         if let start = recoveryStart {
             // Give the existing connection time to recover before reopening the player.
             guard now - start >= .seconds(4) else { return .wait }
@@ -83,11 +82,9 @@ final class PlaybackRecovery {
         path.start(queue: .main)
         polling = Task { [weak self] in
             let url = AppConstants.Docker.proxyURL.appendingPathComponent("clients")
-            let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 2)
             while !Task.isCancelled {
-                let result = try? await URLSession.shared.data(for: request)
+                let status = await engineResponse(url, timeout: 2)?.status
                 guard let self, !Task.isCancelled else { return }
-                let status = (result?.1 as? HTTPURLResponse)?.statusCode
                 let action = state.probe(status: status, now: now, idleSeconds: idleTimeout())
                 if action != .wait {
                     onAction(action)

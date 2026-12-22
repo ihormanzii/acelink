@@ -1,14 +1,11 @@
 import Cocoa
-import Foundation
 import os
 
 public enum AppConfig: String {
     case bundleIdentifier
 
     static var streamsDir: URL {
-        FileManager.default.urls(
-            for: .applicationSupportDirectory, in: .userDomainMask
-        )[0].appendingPathComponent("Ace Link/streams")
+        URL.applicationSupportDirectory.appending(path: "Ace Link/streams", directoryHint: .isDirectory)
     }
 
     static var playerBundleIdentifier: String? {

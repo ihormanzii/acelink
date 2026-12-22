@@ -1,5 +1,4 @@
 import Cocoa
-import Foundation
 import os
 
 struct StreamFile {
@@ -13,7 +12,7 @@ struct StreamFile {
     var streamURL: URL {
         AppConstants.Docker.baseURL
             .appendingPathComponent("/ace/getstream")
-            .appendingQuery(param, hash)
+            .appending(queryItems: [URLQueryItem(name: param, value: hash)])
     }
 
     func addToHistory(title: String?) {
@@ -35,6 +34,6 @@ struct StreamFile {
             return AppConstants.Docker.baseURL.appendingPathComponent("/webui/player/\(hash)")
         }
         return AppConstants.Docker.proxyURL.appendingPathComponent("live")
-            .appendingQuery("id", hash)
+            .appending(queryItems: [URLQueryItem(name: "id", value: hash)])
     }
 }

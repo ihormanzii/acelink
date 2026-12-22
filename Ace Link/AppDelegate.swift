@@ -103,7 +103,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func play(_ engine: AceStreamEngine) {
         guard let stream = pending else { return }
         pending = nil
-        guard !stream.hash.isEmpty else { return }
         guard let bundle = AppConfig.playerBundle else {
             NSAlert.error("Choose a player in the Ace Link menu.")
             return

@@ -3,11 +3,31 @@ import Foundation
 @main
 struct RecoveryCheck {
     static func main() {
+        let hash = "0123456789abcdef0123456789abcdef01234567"
+        let live = ExtractStream.from(unverifiedData: " ACESTREAM://\(hash)\n")
+        precondition(live?.hash == hash && live?.type == .acestream)
+        precondition(ExtractStream.from(unverifiedData: hash)?.hash == hash)
+        let magnet = ExtractStream.from(unverifiedData: "magnet:?dn=name&xt=urn%3Abtih%3A\(hash)")
+        precondition(magnet?.hash == hash && magnet?.type == .magnet)
+        for stream in [live!, magnet!] {
+            let saved = ExtractStream.from(historyURL: stream.streamURL)
+            precondition(saved?.hash == hash && saved?.type == stream.type)
+        }
+        for input in ["", "acestream://", "acestream://\(hash)/bad", "magnet:?xt=urn:btih:bad", hash + "a"] {
+            precondition(ExtractStream.from(unverifiedData: input) == nil)
+        }
+        precondition(ExtractStream.from(historyURL: URL(string: "http://localhost/?id=bad")!) == nil)
+        print("PASS stream links, clipboard and history")
+
         var state = RecoveryState()
         func check(_ seconds: Int, _ status: Int?, _ expected: RecoveryState.Action = .wait) {
             let action = state.probe(status: status, now: .seconds(seconds), idleSeconds: 90)
             precondition(action == expected, "Unexpected action at \(seconds)s")
         }
+        state.pathChanged(online: false, now: .zero)
+        check(0, 204)
+        check(100, 204)
+        state = RecoveryState()
         check(0, 200)
         state.sleepChanged(sleeping: true, now: .seconds(1))
         check(600, 204)

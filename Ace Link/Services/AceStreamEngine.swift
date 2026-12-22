@@ -23,8 +23,8 @@ struct AceStreamEngine {
         do {
             let accessToken: String = try await waitFor(timeout: .seconds(30), interval: .milliseconds(100), error: "Ace Stream did not become ready.") {
                 guard let data = await engineData(url) else { return nil }
-                return String(decoding: data, as: UTF8.self)
-                    .matches(for: #""access_token"\s*:\s*"([^"]{64})""#).first
+                let page = String(decoding: data, as: UTF8.self)
+                return page.firstMatch(of: /"access_token"\s*:\s*"([^"]{64})"/).map { String($0.1) }
             }
             return Self(containerID: id, accessToken: accessToken)
         } catch {
@@ -35,16 +35,21 @@ struct AceStreamEngine {
 
     func isRunning() async -> Bool {
         let url = AppConstants.Docker.baseURL.appendingPathComponent("webui/api/service")
-            .appendingQuery("method", "get_version")
+            .appending(queryItems: [URLQueryItem(name: "method", value: "get_version")])
         return await engineData(url, timeout: 1) != nil
     }
 }
 
 private let engineSession = URLSession(configuration: .ephemeral)
 
-func engineData(_ url: URL, timeout: TimeInterval = 3) async -> Data? {
+func engineResponse(_ url: URL, timeout: TimeInterval) async -> (data: Data, status: Int)? {
     let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
     guard let (data, response) = try? await engineSession.data(for: request),
-          (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-    return data
+          let http = response as? HTTPURLResponse else { return nil }
+    return (data, http.statusCode)
+}
+
+func engineData(_ url: URL, timeout: TimeInterval = 3) async -> Data? {
+    guard let response = await engineResponse(url, timeout: timeout), response.status == 200 else { return nil }
+    return response.data
 }

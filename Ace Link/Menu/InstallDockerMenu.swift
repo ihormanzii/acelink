@@ -1,6 +1,4 @@
 import Cocoa
-import Foundation
-import os
 
 class InstallDockerMenu: PartialMenu {
     private let downloadURL = URL(string: "https://www.docker.com/products/docker-desktop/")!

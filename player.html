@@ -23,7 +23,7 @@
 <body>
 <video class="video-js vjs-default-skin" controls width="100%" height="100%"></video>
 <script>
-    document.title = `${document.title} [${"{player_id}".substr(0, 7)}]`;
+    document.title = `${document.title} [${"{player_id}".slice(0, 7)}]`;
     const player = videojs(document.querySelector('video'));
     let attempts = 0, timer, stable;
     const source = {src: '/ace/manifest.m3u8?id={player_id}', type: 'application/x-mpegURL'};

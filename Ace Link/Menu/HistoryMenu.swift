@@ -1,5 +1,4 @@
 import Cocoa
-import Foundation
 import os
 
 class HistoryMenu: PartialMenu {
@@ -9,50 +8,32 @@ class HistoryMenu: PartialMenu {
         [NSMenuItem.separator(), menuItem]
     }
 
-    override init() {
-        super.init()
-    }
-
     override func update(canPlay: Bool) {
         setSubmenuItems(canPlay: canPlay)
     }
 
     private func getHistory() -> [URL] {
         do {
-            try FileManager.default.createDirectory(
-                atPath: AppConfig.streamsDir.path,
-                withIntermediateDirectories: true,
-                attributes: nil
+            let directory = AppConfig.streamsDir
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let files = try FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.contentModificationDateKey], options: .skipsHiddenFiles
             )
+            return files.filter { $0.pathExtension == "m3u8" }
+                .map { file in
+                    let date = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                    return (file, date ?? .distantPast)
+                }
+                .sorted { $0.1 > $1.1 }
+                .map { $0.0 }
         } catch {
-            os_log(
-                "Unable to create directory %{public}@: %{public}@",
-                AppConfig.streamsDir.path,
-                error.localizedDescription
-            )
-            return []
-        }
-        do {
-            return try FileManager.default.contentsOfDirectory(
-                atURL: AppConfig.streamsDir,
-                sortedBy: .modified,
-                ascending: false
-            )
-        } catch {
-            os_log(
-                "Unable to read streams directory %{public}@: %{public}@",
-                AppConfig.streamsDir.path,
-                error.localizedDescription
-            )
+            os_log("Unable to read stream history: %@", error.localizedDescription)
             return []
         }
     }
 
     private func setSubmenuItems(canPlay: Bool) {
-        let files = getHistory().filter { file in
-            file.pathExtension == "m3u8"
-        }
-
+        let files = getHistory()
         let menu = NSMenu()
         menuItem.submenu = menu
         menuItem.isEnabled = !files.isEmpty
@@ -94,7 +75,7 @@ class HistoryMenu: PartialMenu {
             let fileContents = try String(contentsOf: file, encoding: .utf8)
             openAsStream(fileContents: fileContents)
         } catch {
-            os_log("Could not open file: %{public}@", file.absoluteString)
+            os_log("Could not open history file: %@", error.localizedDescription)
         }
     }
 

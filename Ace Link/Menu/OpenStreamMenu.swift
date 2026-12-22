@@ -1,6 +1,4 @@
 import Cocoa
-import Foundation
-import os
 
 class OpenStreamMenu: PartialMenu {
     private let openStreamItem = NSMenuItem(

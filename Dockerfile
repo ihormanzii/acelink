@@ -1,8 +1,8 @@
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27.5-alpine3.25@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 COPY relay.go stats.go /src/
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /relay /src/relay.go /src/stats.go
 FROM jopsis/acestream:v3.2.17-fix@sha256:506c4215115d8b0ac1e24f4c67c954f0dbf86e4b4ea508582e497d8c920e9933 AS engine
-FROM alpine:3.25.1
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 RUN test "$(uname -m)" = aarch64 && mkdir -p /opt/acestream /acelink
 COPY --from=engine /system /system
 COPY --from=engine /acestream /acestream

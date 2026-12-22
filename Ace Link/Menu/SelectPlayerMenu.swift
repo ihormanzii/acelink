@@ -45,7 +45,7 @@ class SelectPlayerMenu: PartialMenu {
         dialog.allowedContentTypes = [.applicationBundle]
         dialog.allowsMultipleSelection = false
         dialog.canChooseDirectories = false
-        dialog.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        dialog.directoryURL = URL.applicationDirectory
         dialog.showsHiddenFiles = false
         dialog.treatsFilePackagesAsDirectories = false
 

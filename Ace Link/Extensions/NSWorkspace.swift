@@ -1,5 +1,4 @@
 import Cocoa
-import Foundation
 
 extension NSWorkspace {
     func getBundle(bundleID: String) -> Bundle? {

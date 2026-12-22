@@ -111,5 +111,7 @@ test "$(plutil -extract CFBundleShortVersionString raw "$installed/Contents/Info
 echo "PASS staged install and upgrade"
 
 swiftc -swift-version 6 -strict-concurrency=complete -warnings-as-errors -parse-as-library \
-    Tests/RecoveryCheck.swift 'Ace Link/AppConstants.swift' 'Ace Link/Services/PlaybackRecovery.swift' -o "$root/recovery"
+    Tests/RecoveryCheck.swift 'Ace Link/'{AppConstants,AppConfig,ExtractStream,StreamFile}.swift \
+    'Ace Link/Extensions/'{Bundle,NSWorkspace}.swift 'Ace Link/Services/'{PlaybackRecovery,AceStreamEngine,WaitFor}.swift \
+    'Ace Link/Extensions/'{AppError,Process,Pipe}.swift -o "$root/recovery"
 "$root/recovery"

@@ -42,7 +42,7 @@ extension Process {
             env["DOCKER_HOST"] = "unix://" + socket
             env.removeValue(forKey: "DOCKER_CONTEXT")
         }
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.executableURL = URL(filePath: "/usr/bin/env")
         process.arguments = arguments
         process.environment = env
         process.standardInput = FileHandle.nullDevice
